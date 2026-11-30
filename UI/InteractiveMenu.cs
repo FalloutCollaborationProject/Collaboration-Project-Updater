@@ -181,8 +181,7 @@ public class InteractiveMenu
             selected.ToList(),
             mod => mod.Name,
             async (mod, progress) => await GitModUpdater.UpdateAsync(_gitService, mod, progress, ct),
-            ParallelRunner.ResolveParallelism(selected.Count(),
-                _settingsStore?.Current.EffectiveUpdateParallelism ?? AppSettings.DefaultUpdateParallelism));
+            ResolveParallelism(selected.Count));
 
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
@@ -190,6 +189,11 @@ public class InteractiveMenu
         await RefreshModsAsync(ct);
         return false;
     }
+
+    /// <summary>How many items of a batch run at once, from the saved parallelism setting.</summary>
+    private int ResolveParallelism(int itemCount) =>
+        ParallelRunner.ResolveParallelism(itemCount,
+            _settingsStore?.Current.EffectiveUpdateParallelism ?? AppSettings.DefaultUpdateParallelism);
 
     private async Task<bool> HandleInstallAsync(CancellationToken ct)
     {
@@ -250,7 +254,11 @@ public class InteractiveMenu
             selectedRepos.ToList(),
             repo => repo.Name,
             async (repo, progress) =>
-                await ModOperations.InstallAsync(_gitService, repo, _modsDirectory, progress, GameVersion, ct));
+                await ModOperations.InstallAsync(_gitService, repo, _modsDirectory, progress, GameVersion, ct),
+            // The same repo name in two categories would clone into one folder: keep those one at a time.
+            selectedRepos.Select(r => r.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == selectedRepos.Count
+                ? ResolveParallelism(selectedRepos.Count)
+                : 1);
 
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
@@ -361,7 +369,8 @@ public class InteractiveMenu
             items: selected.ToList(),
             nameSelector: mod => mod.Name,
             action: async (mod, progress) =>
-                await ModOperations.ConvertToGitAsync(_gitService, _gitHubApiService, mod, progress, GameVersion, ct));
+                await ModOperations.ConvertToGitAsync(_gitService, _gitHubApiService, mod, progress, GameVersion, ct),
+            maxParallelism: ResolveParallelism(selected.Count));
 
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();

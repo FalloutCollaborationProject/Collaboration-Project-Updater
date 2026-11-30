@@ -324,6 +324,39 @@ public sealed class ViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task InstallDialog_TwoOrMoreRepos_CloneInParallel_UpToTheSetting()
+    {
+        _f.Settings.Update(s => s with { UpdateParallelism = 2 });
+        RemoteRepo[] repos = Enumerable.Range(1, 4).Select(i => Repo($"Mod{i}")).ToArray();
+        _f.Repos.AddRange(repos);
+        await _f.Shell.InitializeAsync();
+
+        var running = 0;
+        var peak = 0;
+        var release = new TaskCompletionSource();
+        _f.Git.CloneAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<IProgress<string>?>(),
+                Arg.Any<IProgress<double>?>(), Arg.Any<CancellationToken>())
+            .Returns(async _ =>
+            {
+                var now = Interlocked.Increment(ref running);
+                InterlockedMax(ref peak, now);
+                await release.Task;
+                Interlocked.Decrement(ref running);
+                return (true, (string?)null);
+            });
+
+        _f.Shell.ShowInstallDialog(repos); // installs start without a review step
+        var dialog = (OperationDialogViewModel)_f.Shell.Dialog!;
+
+        await WaitUntilAsync(() => Volatile.Read(ref running) == 2);
+        release.SetResult();
+        await WaitUntilAsync(() => dialog.IsResults);
+
+        Assert.Equal(2, peak);
+        Assert.Equal("Installed 4 mods.", dialog.Summary);
+    }
+
+    [Fact]
     public async Task Uninstall_RequiresTypingDelete_ThenRemovesFolders()
     {
         InstalledMod mod = ShellFixture.GitMod("Doomed", ModStatus.UpToDate, _dir);

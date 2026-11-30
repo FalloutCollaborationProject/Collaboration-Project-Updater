@@ -260,8 +260,10 @@ public partial class OperationDialogViewModel : ObservableObject
 
         try
         {
-            // Only updates run side by side: installs and migrations reshape the Mods folder.
-            var parallelism = Kind == OperationKind.Update
+            // Updates, installs and migrations each work in their own folder, so they run side by side;
+            // two items with the same folder (same repo name in two categories) run one at a time.
+            var targetsDistinct = Items.Select(i => i.Target).Distinct(StringComparer.OrdinalIgnoreCase).Count() == Items.Count;
+            var parallelism = Kind != OperationKind.SwitchBranch && targetsDistinct
                 ? ParallelRunner.ResolveParallelism(Items.Count, _shell.UpdateParallelism)
                 : 1;
 
