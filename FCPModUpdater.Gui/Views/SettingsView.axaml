@@ -5,7 +5,7 @@
              x:Class="FCPModUpdater.Gui.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
   <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="32,24,32,40" Spacing="20">
+    <StackPanel Margin="32,24,32,40" Spacing="20">
       <StackPanel Spacing="4">
         <TextBlock Classes="h1" Text="Settings" />
         <TextBlock Classes="sub" Text="Changes save automatically." />

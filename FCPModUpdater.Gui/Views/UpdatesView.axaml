@@ -5,7 +5,7 @@
              x:Class="FCPModUpdater.Gui.Views.UpdatesView"
              x:DataType="vm:UpdatesViewModel">
   <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="32,24,32,40" Spacing="20">
+    <StackPanel Margin="32,24,32,40" Spacing="20">
       <StackPanel Spacing="4">
         <TextBlock Classes="h1" Text="Updates" />
         <TextBlock Classes="sub" Text="Keep Collaboration Project Updater itself up to date." />

@@ -6,6 +6,9 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ## [Unreleased]
 
+### Changed
+- The Updates and Settings pages now use the full width of the window.
+
 ## [1.0.1] - 2026-11-28
 
 ### Added
