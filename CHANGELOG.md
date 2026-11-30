@@ -6,6 +6,8 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
 ### Changed
 - The Updates and Settings pages now use the full width of the window.
 - Installing and migrating mods now run in parallel too, using the same parallel setting as updates (desktop app and CLI).
