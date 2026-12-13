@@ -1,0 +1,42 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:FCPModUpdater.Gui.Controls">
+
+  <!-- Sidebar navigation -->
+  <Style Selector="Border.sidebar">
+    <Setter Property="Width" Value="232" />
+    <Setter Property="Padding" Value="12,16" />
+  </Style>
+  <Style Selector="Border.sidebar.compact">
+    <Setter Property="Width" Value="64" />
+    <Setter Property="Padding" Value="11,16" />
+  </Style>
+
+  <Style Selector="Border.compact TextBlock.navLabel, Border.compact StackPanel.navBadge">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="Border.compact Button.nav">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.nav">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="12,10" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="Button.nav:pointerover">
+    <Setter Property="Background" Value="{StaticResource Hover}" />
+  </Style>
+  <Style Selector="Button.nav.active">
+    <Setter Property="Background" Value="{StaticResource AccentSurface}" />
+    <Setter Property="Foreground" Value="{StaticResource TextStrong}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.nav.active c|Icon.navicon">
+    <Setter Property="Foreground" Value="{StaticResource Accent}" />
+  </Style>
+
+</Styles>

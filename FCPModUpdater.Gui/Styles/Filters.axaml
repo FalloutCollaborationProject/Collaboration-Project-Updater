@@ -1,0 +1,79 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Filter chips -->
+  <Style Selector="Button.chip">
+    <Setter Property="Background" Value="{StaticResource Control}" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineStrong}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="12,6" />
+  </Style>
+  <Style Selector="Button.chip:pointerover">
+    <Setter Property="BorderBrush" Value="{StaticResource LineHover}" />
+  </Style>
+  <Style Selector="Button.chip.active">
+    <Setter Property="Background" Value="{StaticResource AccentSurface}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    <Setter Property="Foreground" Value="{StaticResource AccentHover}" />
+  </Style>
+
+  <!-- Underlined tabs -->
+  <Style Selector="Button.tab">
+    <Setter Property="Foreground" Value="{StaticResource TextDim}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="BorderThickness" Value="0,0,0,2" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Padding" Value="12,8,12,10" />
+  </Style>
+  <Style Selector="Button.tab:pointerover">
+    <Setter Property="Foreground" Value="{StaticResource TextSoft}" />
+  </Style>
+  <Style Selector="Button.tab.active">
+    <Setter Property="Foreground" Value="{StaticResource TextStrong}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+  </Style>
+
+  <!-- Segmented control -->
+  <Style Selector="Button.segment">
+    <Setter Property="Foreground" Value="{StaticResource TextDim}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="14,7" />
+  </Style>
+  <Style Selector="Button.segment.active">
+    <Setter Property="Background" Value="{StaticResource LineStrong}" />
+    <Setter Property="Foreground" Value="{StaticResource TextStrong}" />
+  </Style>
+
+  <!-- Segmented filter bar -->
+
+  <Style Selector="Button.seg">
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="BorderThickness" Value="0,0,1,0" />
+    <Setter Property="Foreground" Value="{StaticResource TextSoft}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.seg:pointerover">
+    <Setter Property="Background" Value="{StaticResource Control}" />
+  </Style>
+  <Style Selector="Button.seg.active">
+    <Setter Property="Background" Value="{StaticResource AccentSurface}" />
+    <Setter Property="Foreground" Value="{StaticResource AccentHover}" />
+  </Style>
+  <Style Selector="Border.segUnderline">
+    <Setter Property="Height" Value="2" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+    <Setter Property="Background" Value="{StaticResource Accent}" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+
+</Styles>

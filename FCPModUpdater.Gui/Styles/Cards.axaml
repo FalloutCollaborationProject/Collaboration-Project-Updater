@@ -1,0 +1,67 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Selectable cards: the whole card toggles -->
+  <Style Selector="ToggleButton.card">
+    <Setter Property="Background" Value="{StaticResource Panel}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="16" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Foreground" Value="{StaticResource Text}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="bd"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="cp" Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.card.flat">
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="16,14" />
+  </Style>
+  <Style Selector="ToggleButton.card:pointerover">
+    <Setter Property="Background" Value="{StaticResource Hover}" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineHover}" />
+  </Style>
+  <Style Selector="ToggleButton.card:checked">
+    <Setter Property="Background" Value="{StaticResource AccentSurface}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBorder}" />
+  </Style>
+  <Style Selector="ToggleButton.card:focus-visible /template/ Border#bd">
+    <Setter Property="BoxShadow" Value="0 0 0 2 #8036E27F" />
+  </Style>
+
+  <Style Selector="Border.tile">
+    <Setter Property="Background" Value="{StaticResource Control}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+  </Style>
+
+  <Style Selector="Border.sourceBox">
+    <Setter Property="Background" Value="{StaticResource Control}" />
+  </Style>
+  <Style Selector="Border.sourceBox.active">
+    <Setter Property="Background" Value="{StaticResource AccentSelected}" />
+  </Style>
+
+  <Style Selector="Border.section">
+    <Setter Property="Background" Value="{StaticResource Panel}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="20,18" />
+  </Style>
+
+</Styles>

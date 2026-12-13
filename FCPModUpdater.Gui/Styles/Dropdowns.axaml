@@ -1,0 +1,70 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Style Selector="Button.cell">
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="8,5" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="FontFamily" Value="{StaticResource Mono}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="Button.cell:pointerover">
+    <Setter Property="Background" Value="{StaticResource GhostHover}" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineHover}" />
+  </Style>
+  <Style Selector="Button.cell.open">
+    <Setter Property="Background" Value="{StaticResource GhostHover}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+  </Style>
+  <Style Selector="Button.menuitem">
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="10,9" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="Button.menuitem:pointerover">
+    <Setter Property="Background" Value="{StaticResource GhostHover}" />
+  </Style>
+  <Style Selector="Button.menuitem.picked">
+    <Setter Property="Background" Value="{StaticResource AccentSelected}" />
+  </Style>
+  <Style Selector="FlyoutPresenter.popover">
+    <Setter Property="Background" Value="{StaticResource Popover}" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineStrong}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MaxWidth" Value="480" />
+    <Setter Property="MaxHeight" Value="560" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+  </Style>
+
+  <Style Selector="FlyoutPresenter.popover /template/ Border">
+    <Setter Property="BoxShadow" Value="0 14 36 0 #80000000" />
+  </Style>
+
+  <!-- Category dropdown (Fluent ComboBox recoloured with the tokens) -->
+  <Style Selector="ComboBox.category">
+    <Setter Property="Background" Value="{StaticResource Control}" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineStrong}" />
+    <Setter Property="Foreground" Value="{StaticResource TextStrong}" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ComboBox.category:pointerover /template/ Border#Background">
+    <Setter Property="Background" Value="{StaticResource Control}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+  </Style>
+
+</Styles>

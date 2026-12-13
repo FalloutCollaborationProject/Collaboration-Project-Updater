@@ -1,0 +1,147 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:FCPModUpdater.Gui.Controls">
+
+  <!-- CheckBox -->
+
+  <Style Selector="CheckBox">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Padding" Value="8,0,0,0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Foreground" Value="{StaticResource TextSoft}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="Auto,*" Background="Transparent">
+          <Border Name="box" Width="16" Height="16" CornerRadius="3" VerticalAlignment="Center"
+                  BorderThickness="1.5" BorderBrush="{StaticResource TextFaint}" Background="Transparent">
+            <c:Icon Name="check" Data="{StaticResource IconCheck}" Size="12" Stroke="3.5"
+                    Foreground="{StaticResource OnAccent}" IsVisible="False"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ContentPresenter Name="cp" Grid.Column="1"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Margin="{TemplateBinding Padding}"
+                            VerticalAlignment="Center"
+                            IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="CheckBox:pointerover /template/ Border#box">
+    <Setter Property="BorderBrush" Value="{StaticResource TextDim}" />
+  </Style>
+  <Style Selector="CheckBox:checked /template/ Border#box">
+    <Setter Property="Background" Value="{StaticResource Accent}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+  </Style>
+  <Style Selector="CheckBox:checked /template/ c|Icon#check">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="CheckBox:disabled">
+    <Setter Property="Opacity" Value="0.3" />
+    <Setter Property="Cursor" Value="Arrow" />
+  </Style>
+  <Style Selector="CheckBox:focus-visible /template/ Border#box">
+    <Setter Property="BoxShadow" Value="0 0 0 2 #8036E27F" />
+  </Style>
+
+  <!-- Large table checkbox -->
+
+  <Style Selector="CheckBox.big /template/ Border#box">
+    <Setter Property="Width" Value="20" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="{StaticResource CheckBorder}" />
+    <Setter Property="Background" Value="{StaticResource Sidebar}" />
+  </Style>
+  <Style Selector="CheckBox.big /template/ c|Icon#check">
+    <Setter Property="Size" Value="14" />
+    <Setter Property="Stroke" Value="3.2" />
+  </Style>
+  <Style Selector="CheckBox.big:pointerover /template/ Border#box">
+    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+  </Style>
+  <Style Selector="CheckBox.big:checked /template/ Border#box">
+    <Setter Property="Background" Value="{StaticResource Accent}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+  </Style>
+  <Style Selector="CheckBox.big:focus-visible /template/ Border#box">
+    <Setter Property="BoxShadow" Value="0 0 0 2 #5BEA98" />
+  </Style>
+
+  <!-- TextBox -->
+
+  <Style Selector="TextBox">
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Padding" Value="10,8" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CaretBrush" Value="{StaticResource Text}" />
+  </Style>
+  <Style Selector="TextBox.mono">
+    <Setter Property="FontFamily" Value="{StaticResource Mono}" />
+  </Style>
+
+  <Style Selector="TextBox.field">
+    <Setter Property="Background" Value="{StaticResource Sidebar}" />
+  </Style>
+  <Style Selector="TextBox.field /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{StaticResource Sidebar}" />
+  </Style>
+
+  <!-- Switch: 40×22 track, 16px knob -->
+  <Style Selector="ToggleButton.switch">
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="track" CornerRadius="11" BorderThickness="1" BorderBrush="{StaticResource LineHover}"
+                Background="{StaticResource Control}">
+          <Ellipse Name="knob" Width="16" Height="16" Margin="2,0" HorizontalAlignment="Left"
+                   VerticalAlignment="Center" Fill="{StaticResource TextMuted}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.switch:checked /template/ Border#track">
+    <Setter Property="Background" Value="{StaticResource Accent}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+  </Style>
+  <Style Selector="ToggleButton.switch:checked /template/ Ellipse#knob">
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="Fill" Value="{StaticResource OnAccent}" />
+  </Style>
+  <Style Selector="ToggleButton.switch:focus-visible /template/ Border#track">
+    <Setter Property="BoxShadow" Value="0 0 0 2 #8036E27F" />
+  </Style>
+
+  <!-- TextBox with no chrome, for fields that sit inside another surface -->
+  <Style Selector="TextBox.bare">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="10,0" />
+  </Style>
+  <Style Selector="TextBox.bare /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="TextBox.bare:focus /template/ Border#PART_BorderElement, TextBox.bare:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
+  <!-- RadioButton dot used in popovers and settings -->
+  <Style Selector="Ellipse.radioRing">
+    <Setter Property="Width" Value="15" />
+    <Setter Property="Height" Value="15" />
+    <Setter Property="StrokeThickness" Value="1.5" />
+    <Setter Property="Stroke" Value="{StaticResource CheckBorder}" />
+  </Style>
+
+</Styles>

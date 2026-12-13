@@ -1,0 +1,12 @@
+<Styles xmlns="https://github.com/avaloniaui">
+  <StyleInclude Source="/Styles/Typography.axaml" />
+  <StyleInclude Source="/Styles/Buttons.axaml" />
+  <StyleInclude Source="/Styles/Navigation.axaml" />
+  <StyleInclude Source="/Styles/Badges.axaml" />
+  <StyleInclude Source="/Styles/Cards.axaml" />
+  <StyleInclude Source="/Styles/Forms.axaml" />
+  <StyleInclude Source="/Styles/Dropdowns.axaml" />
+  <StyleInclude Source="/Styles/Filters.axaml" />
+  <StyleInclude Source="/Styles/Lists.axaml" />
+  <StyleInclude Source="/Styles/Surfaces.axaml" />
+</Styles>

@@ -1,0 +1,111 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:FCPModUpdater.Gui.Controls">
+
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="ListBoxItem">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="bg" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" />
+          <Border Name="bar" Width="3" HorizontalAlignment="Left" Background="{StaticResource Accent}" IsVisible="False" />
+          <ContentPresenter Name="cp"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Padding="{TemplateBinding Padding}"
+                            HorizontalContentAlignment="Stretch" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBoxItem:pointerover /template/ Border#bg">
+    <Setter Property="Background" Value="{StaticResource Control}" />
+  </Style>
+
+  <!-- Rows that show selection as a tinted row with an accent edge -->
+  <Style Selector="ListBox.rows ListBoxItem:selected /template/ Border#bg">
+    <Setter Property="Background" Value="{StaticResource AccentSelected}" />
+  </Style>
+  <Style Selector="ListBox.rows ListBoxItem:selected /template/ Border#bar">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="ListBox.rounded ListBoxItem">
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Margin" Value="0,1" />
+  </Style>
+  <Style Selector="ListBox.rounded ListBoxItem /template/ Border#bar">
+    <Setter Property="CornerRadius" Value="5,0,0,5" />
+  </Style>
+
+  <!-- Single-choice lists drawn with a radio mark -->
+  <Style Selector="ListBox.choices ListBoxItem">
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Margin" Value="0,3" />
+  </Style>
+  <Style Selector="Ellipse.radioDot">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="ListBoxItem:selected Ellipse.radioDot">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="ListBoxItem:selected Ellipse.radioRing">
+    <Setter Property="Stroke" Value="{StaticResource Accent}" />
+  </Style>
+
+  <!-- Read-only log: no hover or selection chrome -->
+  <Style Selector="ListBox.log ListBoxItem">
+    <Setter Property="Cursor" Value="Arrow" />
+  </Style>
+  <Style Selector="ListBox.log ListBoxItem:pointerover /template/ Border#bg">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
+  <!-- Collapsible category group header -->
+  <Style Selector="Button.groupHeader">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource TextStrong}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="Padding" Value="4,6" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.groupHeader:pointerover">
+    <Setter Property="Background" Value="{StaticResource Control}" />
+  </Style>
+  <Style Selector="Button.groupHeader.row">
+    <Setter Property="Background" Value="{StaticResource Sidebar}" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Padding" Value="20,8" />
+  </Style>
+  <Style Selector="ListBox.rows ListBoxItem.groupRow">
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="ListBox.rows ListBoxItem.groupRow /template/ Border#bar">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="c|Icon.chevron">
+    <Setter Property="Foreground" Value="{StaticResource TextDim}" />
+    <Setter Property="RenderTransform" Value="rotate(0deg)" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="c|Icon.chevron.collapsed">
+    <Setter Property="RenderTransform" Value="rotate(-90deg)" />
+  </Style>
+
+</Styles>

@@ -26,7 +26,7 @@ public partial class NavItemViewModel(Page page, string label, string iconKey, A
     public Page Page { get; } = page;
     public string Label { get; } = label;
 
-    /// <summary>Resource key of the icon geometry in Styles/Tokens.axaml.</summary>
+    /// <summary>Resource key of the icon geometry in Styles/Resources/Icons.axaml.</summary>
     public string IconKey { get; } = iconKey;
 
     public bool HasCount => Count.Length > 0;

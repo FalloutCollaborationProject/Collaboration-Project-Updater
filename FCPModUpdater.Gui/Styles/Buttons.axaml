@@ -1,0 +1,108 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Style Selector="Button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource TextSoft}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Padding" Value="14,8" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="bd"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="cp"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button:disabled">
+    <Setter Property="Opacity" Value="0.45" />
+    <Setter Property="Cursor" Value="Arrow" />
+  </Style>
+  <Style Selector="Button:focus-visible /template/ Border#bd">
+    <Setter Property="BoxShadow" Value="0 0 0 2 #8036E27F" />
+  </Style>
+
+  <!-- Filled accent: the one primary action per surface -->
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{StaticResource Accent}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Padding" Value="18,9" />
+  </Style>
+  <Style Selector="Button.primary:pointerover">
+    <Setter Property="Background" Value="{StaticResource AccentHover}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentHover}" />
+  </Style>
+
+  <!-- Bordered, transparent -->
+  <Style Selector="Button.outline">
+    <Setter Property="BorderBrush" Value="{StaticResource LineStrong}" />
+  </Style>
+  <!-- Bordered, filled control surface -->
+  <Style Selector="Button.secondary">
+    <Setter Property="Background" Value="{StaticResource Control}" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineStrong}" />
+    <Setter Property="Foreground" Value="{StaticResource Text}" />
+  </Style>
+  <Style Selector="Button.outline:pointerover, Button.secondary:pointerover, Button.ghost:pointerover">
+    <Setter Property="Background" Value="{StaticResource GhostHover}" />
+  </Style>
+  <Style Selector="Button.small">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Padding" Value="10,4" />
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+  <Style Selector="Button.icon">
+    <Setter Property="Padding" Value="6" />
+  </Style>
+  <Style Selector="Button.link">
+    <Setter Property="Foreground" Value="{StaticResource Accent}" />
+    <Setter Property="Padding" Value="4,2" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="Button.link:pointerover">
+    <Setter Property="Foreground" Value="{StaticResource AccentHover}" />
+  </Style>
+
+  <Style Selector="Button.dangerOutline">
+    <Setter Property="BorderBrush" Value="{StaticResource DangerBorder}" />
+    <Setter Property="Foreground" Value="{StaticResource Danger}" />
+  </Style>
+  <Style Selector="Button.dangerOutline:pointerover">
+    <Setter Property="Background" Value="{StaticResource DangerSurface}" />
+  </Style>
+  <Style Selector="Button.danger">
+    <Setter Property="Background" Value="{StaticResource DangerStrong}" />
+    <Setter Property="BorderBrush" Value="{StaticResource DangerStrong}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Padding" Value="18,9" />
+  </Style>
+  <Style Selector="Button.danger:pointerover">
+    <Setter Property="Background" Value="{StaticResource DangerHover}" />
+    <Setter Property="BorderBrush" Value="{StaticResource DangerHover}" />
+  </Style>
+  <Style Selector="Button.danger:disabled">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="Background" Value="{StaticResource DangerSurface}" />
+    <Setter Property="BorderBrush" Value="{StaticResource DangerSurface}" />
+    <Setter Property="Foreground" Value="{StaticResource DangerDisabledText}" />
+  </Style>
+
+</Styles>

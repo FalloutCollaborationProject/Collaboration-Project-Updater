@@ -4,7 +4,7 @@ namespace FCPModUpdater.Gui.Services;
 
 /// <summary>
 /// Brushes view models hand to the view for data-driven colour (status badges, log tones).
-/// Values match Styles/Tokens.axaml.
+/// Values match Styles/Resources/Colors.axaml.
 /// </summary>
 public static class Palette
 {

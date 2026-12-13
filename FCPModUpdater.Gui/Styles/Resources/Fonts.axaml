@@ -1,0 +1,7 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <FontFamily x:Key="Sans">avares://CollabProjectUpdater/Assets/Fonts#Noto Sans</FontFamily>
+  <FontFamily x:Key="Mono">avares://CollabProjectUpdater/Assets/Fonts#JetBrains Mono</FontFamily>
+
+</ResourceDictionary>
