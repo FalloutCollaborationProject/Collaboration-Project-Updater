@@ -89,19 +89,26 @@ public partial class MainWindow : Window, IPlatformServices
             await Clipboard.SetTextAsync(text);
     }
 
-    public void OpenFolder(string path) => Launch(path);
+    public void OpenFolder(string path)
+    {
+        if (Directory.Exists(path))
+            Launch(Path.GetFullPath(path));
+        else if (DataContext is MainWindowViewModel shell)
+            shell.ScanError = $"Folder not found: {path}";
+    }
 
     public void OpenUrl(string url) => Launch(url);
 
-    private static void Launch(string target)
+    private void Launch(string target)
     {
         try
         {
             Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
         }
-        catch
+        catch (Exception ex)
         {
-            // No handler registered for folders/URLs; nothing useful to do.
+            if (DataContext is MainWindowViewModel shell)
+                shell.ScanError = $"Could not open {target}: {ex.Message}";
         }
     }
 

@@ -111,26 +111,11 @@ public partial class ModRowViewModel : ObservableObject
     public string CategoryLabel => Category?.DisplayName ?? "";
 
     /// <summary>The mod's GitHub page: from its remote, or the matched org repo for local copies.</summary>
-    public string? RepoUrl => ToWebUrl(Mod.RemoteUrl)
-        ?? (Mod.MatchedRepoName is { } repo ? $"{(Category ?? ModCategories.Fcp).OrgUrl}/{repo}" : null);
+    public string? RepoUrl => ModRepository.GetWebUrl(Mod, Category);
 
     public string NotRecommendedTip => $"Tagged {Category?.NotRecommendedTopic ?? ModCatalog.NotRecommendedTopic} on GitHub";
 
     public bool HasRepoUrl => RepoUrl is not null;
-
-    internal static string? ToWebUrl(string? remote)
-    {
-        if (string.IsNullOrWhiteSpace(remote))
-            return null;
-        var url = remote.Trim();
-        if (url.StartsWith("git@github.com:", StringComparison.OrdinalIgnoreCase))
-            url = "https://github.com/" + url["git@github.com:".Length..];
-        if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-            return null;
-        if (url.EndsWith(".git", StringComparison.OrdinalIgnoreCase))
-            url = url[..^4];
-        return url.TrimEnd('/');
-    }
 
     public IBrush BranchBrush => Branch switch
     {

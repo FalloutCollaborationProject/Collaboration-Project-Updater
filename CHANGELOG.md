@@ -6,6 +6,9 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ## [Unreleased]
 
+### Added
+- Open installed mod folders and GitHub repositories from the interactive CLI. The desktop Installed Mods table now has a folder button beside GitHub.
+
 ## [1.1.0] - 2026-11-30
 
 ### Changed

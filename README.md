@@ -54,6 +54,7 @@
 - **Convert local mods** (ZIP downloads) to Git repositories for easy updates
 - **Branch/commit switching** for testing specific mod versions
 - **Status overview** showing update availability, local changes, and sync state
+- **Open installed mods** from the desktop row buttons or the interactive CLI’s **Open Mod** menu. Open the folder in your file manager or the repository in your browser when available.
 
 ## Requirements
 

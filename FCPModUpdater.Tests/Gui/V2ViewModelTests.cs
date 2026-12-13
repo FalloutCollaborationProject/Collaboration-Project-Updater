@@ -158,6 +158,13 @@ public sealed class V2ViewModelTests : IDisposable
         Assert.True(b.IsLocal);
         Assert.Null(b.Menu);
         Assert.Equal("https://github.com/FalloutCollaborationProject/FCP-B", b.RepoUrl);
+
+        f.Shell.Platform = Substitute.For<FCPModUpdater.Gui.Services.IPlatformServices>();
+        f.Shell.Installed.SelectedRow = a;
+        f.Shell.Installed.OpenFolderCommand.Execute(b);
+        f.Shell.Platform.Received().OpenFolder(b.Path);
+        f.Shell.Installed.OpenFolderCommand.Execute(null);
+        f.Shell.Platform.Received().OpenFolder(a.Path);
     }
 
     [Fact]

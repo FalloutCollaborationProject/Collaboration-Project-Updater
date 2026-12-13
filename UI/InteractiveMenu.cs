@@ -81,6 +81,7 @@ public class InteractiveMenu
                         "Install New Mods",
                         "Uninstall Mods",
                         "Convert Local to Git",
+                        "Open Mod",
                         "Mod Version Selector",
                         "Clear Cache & Refresh",
                         "Settings",
@@ -101,6 +102,7 @@ public class InteractiveMenu
                     "Install New Mods" => await HandleInstallAsync(ct),
                     "Uninstall Mods" => await HandleUninstallAsync(ct),
                     "Convert Local to Git" => await HandleConvertAsync(ct),
+                    "Open Mod" => await HandleOpenAsync(ct),
                     "Mod Version Selector" => await HandleVersionSelectorAsync(ct),
                     "Clear Cache & Refresh" => await HandleClearCacheAndRefreshAsync(ct),
                     "Settings" => await HandleSettingsAsync(ct),
@@ -121,6 +123,64 @@ public class InteractiveMenu
                 AnsiConsole.MarkupLine("\n[grey]Press any key to continue...[/]");
                 Console.ReadKey(true);
             }
+        }
+    }
+
+    private async Task<bool> HandleOpenAsync(CancellationToken ct)
+    {
+        if (_mods.Count == 0)
+        {
+            AnsiConsole.MarkupLine("[yellow]No installed mods found.[/]");
+            WaitForKey();
+            return false;
+        }
+
+        while (true)
+        {
+            var mod = await AnsiConsole.PromptAsync(new SelectionPrompt<InstalledMod>()
+                .Title("Select a mod to open:")
+                .AddCancelResult(InstalledMod.Invalid)
+                .UseConverter(m => m == InstalledMod.Invalid ? "Back" : Markup.Escape(m.Name))
+                .AddChoices(_mods.Append(InstalledMod.Invalid)), ct);
+            if (mod == InstalledMod.Invalid)
+                return false;
+
+            var category = ModCategories.Find(_gitHubApiService.Categories, mod.CategoryId);
+            var url = ModRepository.GetWebUrl(mod, category);
+            var prompt = new SelectionPrompt<string>()
+                .Title(Markup.Escape(mod.Name))
+                .AddCancelResult("Back")
+                .AddChoices("Open mod folder");
+            if (url != null)
+                prompt.AddChoice("Open GitHub repository");
+            var action = await AnsiConsole.PromptAsync(prompt.AddChoices("Back"), ct);
+            if (action == "Back")
+                continue;
+
+            var target = action == "Open mod folder" ? null : url;
+            var error = TryOpen(mod, target, path =>
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true }));
+            if (error != null)
+            {
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(error)}[/]");
+                WaitForKey();
+            }
+            return false;
+        }
+    }
+
+    internal static string? TryOpen(InstalledMod mod, string? url, Action<string> launch)
+    {
+        if (url == null && !Directory.Exists(mod.Path))
+            return $"Folder not found: {mod.Path}";
+        try
+        {
+            launch(url ?? Path.GetFullPath(mod.Path));
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return $"Could not open {mod.Name}: {ex.Message}";
         }
     }
 

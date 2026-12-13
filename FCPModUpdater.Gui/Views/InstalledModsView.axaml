@@ -149,7 +149,7 @@
           </Grid>
         </Border>
 
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="52,*,132,112,160,52" Height="38">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="52,*,132,112,160,84" Height="38">
           <Grid.Styles>
             <Style Selector="TextBlock">
               <Setter Property="FontSize" Value="12" />
@@ -178,7 +178,7 @@
               </DataTemplate>
               <DataTemplate x:DataType="vm:ModRowViewModel">
                 <Border BorderBrush="{StaticResource RowLine}" BorderThickness="0,1,0,0">
-                  <Grid ColumnDefinitions="52,*,132,112,160,52" MinHeight="42">
+                  <Grid ColumnDefinitions="52,*,132,112,160,84" MinHeight="42">
                     <CheckBox Classes="big" Margin="20,0,0,0" IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanUpdate}"
                               VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}" />
 
@@ -262,7 +262,16 @@
                                  Foreground="{Binding Badge.Foreground}" TextTrimming="CharacterEllipsis" />
                     </Border>
 
-                    <Button Grid.Column="5" Classes="ghost icon" Width="30" Height="30" Padding="0" Margin="0,0,14,0"
+                    <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="2" Margin="0,0,14,0">
+                      <Button Classes="ghost icon" Width="30" Height="30" Padding="0"
+                            HorizontalAlignment="Center" Foreground="{StaticResource TextDim}"
+                            ToolTip.Tip="Open mod folder"
+                            AutomationProperties.Name="Open mod folder"
+                            Command="{Binding $parent[ListBox].((vm:InstalledModsViewModel)DataContext).OpenFolderCommand}"
+                            CommandParameter="{Binding}">
+                      <c:Icon Data="{StaticResource IconFolder}" Size="16" />
+                    </Button>
+                      <Button Classes="ghost icon" Width="30" Height="30" Padding="0"
                             HorizontalAlignment="Center" Foreground="{StaticResource TextDim}"
                             IsVisible="{Binding HasRepoUrl}" ToolTip.Tip="Open on GitHub"
                             AutomationProperties.Name="Open on GitHub"
@@ -270,6 +279,7 @@
                             CommandParameter="{Binding}">
                       <c:Icon Data="{StaticResource IconExternal}" Size="16" />
                     </Button>
+                    </StackPanel>
                   </Grid>
                 </Border>
               </DataTemplate>
@@ -332,7 +342,7 @@
                               IsVisible="{Binding SelectedRow.HasRepoUrl, FallbackValue=False}"
                               Command="{Binding OpenRepoCommand}" />
                       <Button Classes="link" FontSize="12" Content="Open folder"
-                              Command="{Binding OpenSelectedFolderCommand}" />
+                              Command="{Binding OpenFolderCommand}" />
                     </StackPanel>
                   </StackPanel>
 

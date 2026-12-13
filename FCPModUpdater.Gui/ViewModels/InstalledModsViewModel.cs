@@ -211,10 +211,10 @@ public partial class InstalledModsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void OpenSelectedFolder()
+    private void OpenFolder(ModRowViewModel? row)
     {
-        if (SelectedRow is { } row)
-            _shell.Platform.OpenFolder(row.Path);
+        if ((row ?? SelectedRow) is { } target)
+            _shell.Platform.OpenFolder(target.Path);
     }
 
     private void PickChip(FilterChipViewModel chip)
