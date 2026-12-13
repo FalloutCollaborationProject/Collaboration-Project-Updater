@@ -14,6 +14,11 @@ public sealed record AppSettings
     /// <summary>Full path to the git executable. Null uses git from PATH.</summary>
     public string? GitPath { get; init; }
 
+    // Explicit desktop panel choices, independent of temporary window-size adjustments.
+    public bool NavigationCollapsed { get; init; }
+    public bool DetailsCollapsed { get; init; }
+    public bool OutputCollapsed { get; init; }
+
     public bool CheckForUpdatesOnLaunch { get; init; } = true;
 
     /// <summary>Null means "not chosen yet": follow whether the running build is itself a pre-release.</summary>

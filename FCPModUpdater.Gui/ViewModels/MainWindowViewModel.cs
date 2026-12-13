@@ -69,6 +69,7 @@ public partial class MainWindowViewModel : ObservableObject
         _compactNavigation = !IsNavigationCollapsed;
         _prioritizeDetails = false;
         RefreshPanels();
+        SavePanelSettings();
     }
 
     [RelayCommand]
@@ -77,6 +78,24 @@ public partial class MainWindowViewModel : ObservableObject
         _hideDetails = ShowDetails;
         _prioritizeDetails = !_hideDetails && !IsNavigationCollapsed && _windowWidth < FullLayoutWidth;
         RefreshPanels();
+        SavePanelSettings();
+    }
+
+    internal void SavePanelSettings()
+    {
+        try
+        {
+            _settings.Update(s => s with
+            {
+                NavigationCollapsed = _compactNavigation,
+                DetailsCollapsed = _hideDetails,
+                OutputCollapsed = !Installed.IsDockOpen
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ScanError = $"Could not save panel settings: {ex.Message}";
+        }
     }
 
     private void RefreshPanels()
@@ -127,7 +146,10 @@ public partial class MainWindowViewModel : ObservableObject
         _isGitInstalled = isGitInstalled ?? GitService.IsGitInstalledAsync;
         Post = post;
 
-        Installed = new InstalledModsViewModel(this, git, log);
+        var layout = _settings.Current;
+        _compactNavigation = layout.NavigationCollapsed;
+        _hideDetails = layout.DetailsCollapsed;
+        Installed = new InstalledModsViewModel(this, git, log, layout.OutputCollapsed);
         Install = new InstallViewModel(this);
         Versions = new VersionsViewModel(this, git);
         Settings = new SettingsViewModel(this, _settings, _tokens, gitHub, paths.DiscoverModPaths);

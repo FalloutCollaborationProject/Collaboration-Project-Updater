@@ -32,9 +32,11 @@ public partial class InstalledModsViewModel : ObservableObject
     private List<ModRowViewModel> _allRows = [];
     private CancellationTokenSource? _detailCts;
 
-    public InstalledModsViewModel(MainWindowViewModel shell, IGitService git, GitOutputLog log)
+    public InstalledModsViewModel(MainWindowViewModel shell, IGitService git, GitOutputLog log,
+        bool outputCollapsed = false)
     {
         _shell = shell;
+        _isDockOpen = !outputCollapsed;
         _git = git;
         Log = log;
 
@@ -380,7 +382,9 @@ public partial class InstalledModsViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowLog))]
     [NotifyPropertyChangedFor(nameof(ShowProblems))]
-    private bool _isDockOpen = true;
+    private bool _isDockOpen;
+
+    partial void OnIsDockOpenChanged(bool value) => _shell.SavePanelSettings();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowLog))]

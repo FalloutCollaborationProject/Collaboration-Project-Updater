@@ -1,5 +1,6 @@
 using FCPModUpdater.Gui.Services;
 using FCPModUpdater.Gui.ViewModels;
+using FCPModUpdater.Settings;
 using NSubstitute;
 
 namespace FCPModUpdater.Tests.Gui;
@@ -71,31 +72,57 @@ internal sealed class ShellFixture
 public sealed class ViewModelTests : IDisposable
 {
     [Fact]
-    public void PanelsAreIndependentAndResetForANewShell()
+    public void PanelChoicesRoundTripAcrossLaunchesWithOlderSettings()
     {
-        var fixture = new ShellFixture(null);
-        var shell = fixture.Shell;
+        var path = Path.Combine(_dir, "settings.json");
+        File.WriteAllText(path, """{"CheckForUpdatesOnLaunch":false}""");
+        ShellFixture Launch() => new(null, new SettingsStore(path));
+
+        var shell = Launch().Shell;
+        Assert.False(shell.IsNavigationCollapsed);
+        Assert.True(shell.ShowDetails);
+        Assert.True(shell.Installed.IsDockOpen);
         shell.ToggleNavigationCommand.Execute(null);
         shell.ToggleDetailsCommand.Execute(null);
         shell.Installed.ToggleDockCommand.Execute(null);
-        Assert.True(shell.IsNavigationCollapsed);
-        Assert.False(shell.ShowDetails);
-        Assert.False(shell.Installed.IsDockOpen);
-        shell.Installed.ShowProblemsTabCommand.Execute(null);
-        Assert.True(shell.Installed.ShowProblems);
-        Assert.False(shell.ShowDetails);
 
-        var next = new ShellFixture(null, fixture.Settings).Shell;
-        Assert.False(next.IsNavigationCollapsed);
-        Assert.True(next.ShowDetails);
-        Assert.True(next.Installed.IsDockOpen);
+        var next = Launch().Shell;
+        Assert.True(next.IsNavigationCollapsed);
+        Assert.False(next.ShowDetails);
+        Assert.False(next.Installed.IsDockOpen);
+        next.Installed.ShowProblemsTabCommand.Execute(null);
+        Assert.True(next.Installed.ShowProblems);
+        var reopened = Launch().Shell;
+        Assert.True(reopened.Installed.IsDockOpen);
+        Assert.True(reopened.IsNavigationCollapsed);
+        Assert.False(reopened.ShowDetails);
+        reopened.ToggleDetailsCommand.Execute(null);
+        reopened.ToggleNavigationCommand.Execute(null);
+
+        var restored = Launch();
+        Assert.False(restored.Shell.IsNavigationCollapsed);
+        Assert.True(restored.Shell.ShowDetails);
+        Assert.False(restored.Settings.Current.CheckForUpdatesOnLaunch);
+    }
+
+    [Fact]
+    public void PanelChangesRemainUsableWhenSettingsCannotBeWritten()
+    {
+        var file = Path.Combine(_dir, "file");
+        File.WriteAllText(file, "");
+        var shell = new ShellFixture(null, new SettingsStore(Path.Combine(file, "settings.json"))).Shell;
+        shell.ToggleNavigationCommand.Execute(null);
+        Assert.True(shell.IsNavigationCollapsed);
+        Assert.Contains("Could not save panel settings", shell.ScanError);
     }
 
     [Fact]
     public void NarrowWindowPrioritizesTableWithoutLosingPanelChoices()
     {
-        var shell = new ShellFixture(null).Shell;
+        var fixture = new ShellFixture(null);
+        var shell = fixture.Shell;
         shell.SetWindowWidth(980);
+        Assert.False(fixture.Settings.Current.DetailsCollapsed);
         Assert.False(shell.ShowDetails);
         shell.SetWindowWidth(1280);
         Assert.True(shell.ShowDetails);
@@ -103,7 +130,11 @@ public sealed class ViewModelTests : IDisposable
         shell.ToggleDetailsCommand.Execute(null);
         Assert.True(shell.IsNavigationCollapsed);
         Assert.True(shell.ShowDetails);
+        shell.Installed.ToggleDockCommand.Execute(null);
+        Assert.False(fixture.Settings.Current.NavigationCollapsed);
+        Assert.False(fixture.Settings.Current.DetailsCollapsed);
         shell.ToggleDetailsCommand.Execute(null);
+        Assert.True(fixture.Settings.Current.DetailsCollapsed);
         shell.SetWindowWidth(1280);
         Assert.False(shell.ShowDetails);
         Assert.False(shell.IsNavigationCollapsed);
