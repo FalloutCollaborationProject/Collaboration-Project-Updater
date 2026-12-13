@@ -9,4 +9,5 @@
   <StyleInclude Source="/Styles/Filters.axaml" />
   <StyleInclude Source="/Styles/Lists.axaml" />
   <StyleInclude Source="/Styles/Surfaces.axaml" />
+  <StyleInclude Source="/Styles/Attribution.axaml" />
 </Styles>

@@ -88,6 +88,11 @@
   <Style Selector="Button.groupHeader:pointerover">
     <Setter Property="Background" Value="{StaticResource Control}" />
   </Style>
+  <!-- Keep the full-width install header steady during Fluent's press animation. -->
+  <Style Selector="Grid.installCategoryHeader > Button:pressed">
+    <Setter Property="RenderTransform" Value="none" />
+    <Setter Property="Background" Value="{StaticResource Hover}" />
+  </Style>
   <Style Selector="Button.groupHeader.row">
     <Setter Property="Background" Value="{StaticResource Sidebar}" />
     <Setter Property="CornerRadius" Value="0" />

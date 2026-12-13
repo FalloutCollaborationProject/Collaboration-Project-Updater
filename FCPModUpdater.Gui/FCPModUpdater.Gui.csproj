@@ -20,7 +20,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <AvaloniaResource Include="Assets/**" />
+    <AvaloniaResource Include="Assets/**" Exclude="Assets/**/*.txt" />
+    <EmbeddedResource Include="Assets/Licenses/*.txt;Assets/Fonts/*-LICENSE.txt" LogicalName="Licenses.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

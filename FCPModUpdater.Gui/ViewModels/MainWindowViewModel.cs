@@ -16,7 +16,8 @@ public enum Page
     Convert,
     Versions,
     Updates,
-    Settings
+    Settings,
+    Attribution
 }
 
 public sealed record StartupOptions(string? ModsDirectory);
@@ -162,6 +163,8 @@ public partial class MainWindowViewModel : ObservableObject
             new NavItemViewModel(Page.Versions, "Version selector", "IconBranch", Navigate)
         ];
         UpdatesNav = new NavItemViewModel(Page.Updates, "Updates", "IconRefresh", Navigate);
+        Attribution = new AttributionViewModel(url => Platform.OpenUrl(url));
+        AttributionNav = new NavItemViewModel(Page.Attribution, "Attribution", "IconCopyright", Navigate);
         SettingsNav = new NavItemViewModel(Page.Settings, "Settings", "IconSettings", Navigate);
         Updates = new UpdatesViewModel(this, _settings, updateCheck);
 
@@ -189,6 +192,8 @@ public partial class MainWindowViewModel : ObservableObject
     public int UpdateParallelism => _settings.Current.EffectiveUpdateParallelism;
     public IReadOnlyList<NavItemViewModel> NavItems { get; }
     public NavItemViewModel UpdatesNav { get; }
+    public AttributionViewModel Attribution { get; }
+    public NavItemViewModel AttributionNav { get; }
     public NavItemViewModel SettingsNav { get; }
 
     public string VersionLabel => $"v{AppVersion.SemanticVersion}";
@@ -251,7 +256,7 @@ public partial class MainWindowViewModel : ObservableObject
     public bool HasModsDirectory => ModsDirectory is not null;
     public bool IsOnSettings => CurrentPage == Settings;
     /// <summary>Settings and Updates work without a Mods folder.</summary>
-    private bool IsOnStandalonePage => IsOnSettings || CurrentPage == Updates;
+    private bool IsOnStandalonePage => IsOnSettings || CurrentPage == Updates || CurrentPage == Attribution;
     public bool ShowPage => !GitMissing && (HasModsDirectory || IsOnStandalonePage);
     public bool ShowChooseFolder => !GitMissing && ModsDirectory is null && !IsOnStandalonePage;
 
@@ -519,6 +524,9 @@ public partial class MainWindowViewModel : ObservableObject
                 CurrentPage = Updates;
                 Updates.RefreshLastCheck();
                 break;
+            case Page.Attribution:
+                CurrentPage = Attribution;
+                break;
             case Page.Settings:
                 CurrentPage = Settings;
                 _ = Settings.OnShownAsync();
@@ -536,6 +544,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         Page active = CurrentPage == Installed ? Page.Installed
             : CurrentPage == Versions ? Page.Versions
+            : CurrentPage == Attribution ? Page.Attribution
             : CurrentPage == Settings ? Page.Settings
             : CurrentPage == Updates ? Page.Updates
             : Install.IsConvert ? Page.Convert
@@ -544,6 +553,7 @@ public partial class MainWindowViewModel : ObservableObject
         foreach (NavItemViewModel item in NavItems)
             item.IsActive = item.Page == active;
         UpdatesNav.IsActive = active == Page.Updates;
+        AttributionNav.IsActive = active == Page.Attribution;
         SettingsNav.IsActive = active == Page.Settings;
     }
 

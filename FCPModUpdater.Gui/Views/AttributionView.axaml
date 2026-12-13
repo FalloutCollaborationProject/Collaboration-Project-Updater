@@ -1,0 +1,89 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FCPModUpdater.Gui.Controls"
+             xmlns:vm="using:FCPModUpdater.Gui.ViewModels"
+             x:Class="FCPModUpdater.Gui.Views.AttributionView"
+             x:DataType="vm:AttributionViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="ContributorRow" x:DataType="vm:Contributor">
+      <Border Classes="creditRow">
+        <Grid ColumnDefinitions="4*,3*,4*" ColumnSpacing="16">
+          <TextBlock Classes="strong" Text="{Binding Name}" TextWrapping="Wrap" />
+          <TextBlock Grid.Column="1" Text="{Binding Role}" TextWrapping="Wrap" />
+          <TextBlock Grid.Column="2" Text="{Binding Contribution}" TextWrapping="Wrap"
+                     Foreground="{StaticResource TextMuted}" />
+        </Grid>
+      </Border>
+    </DataTemplate>
+    <ControlTemplate x:Key="CreditTable" TargetType="ItemsControl">
+      <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+        <StackPanel>
+          <Border Background="{StaticResource Sidebar}" Padding="14,9">
+            <Grid ColumnDefinitions="4*,3*,4*" ColumnSpacing="16">
+              <TextBlock Classes="eyebrow" Text="NAME" />
+              <TextBlock Grid.Column="1" Classes="eyebrow" Text="ROLE" />
+              <TextBlock Grid.Column="2" Classes="eyebrow" Text="CONTRIBUTION" />
+            </Grid>
+          </Border>
+          <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+        </StackPanel>
+      </Border>
+    </ControlTemplate>
+    <DataTemplate x:Key="LicenseTemplate" x:DataType="vm:LicenseEntry">
+      <StackPanel Margin="0,3">
+        <ToggleButton Classes="card license" IsChecked="{Binding IsExpanded, Mode=TwoWay}"
+                      AutomationProperties.Name="{Binding Name}">
+          <Grid ColumnDefinitions="Auto,*,96,80" ColumnSpacing="12">
+            <c:Icon Classes="chevron" Classes.collapsed="{Binding !IsExpanded}"
+                    Data="{StaticResource IconChevronDown}" Size="16" />
+            <TextBlock Grid.Column="1" Classes="strong" Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Classes="mono" FontSize="12" Foreground="{StaticResource TextMuted}"
+                       Text="{Binding Version}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+            <Border Grid.Column="3" Classes="licenseBadge" HorizontalAlignment="Right">
+              <TextBlock Text="{Binding License}" />
+            </Border>
+          </Grid>
+        </ToggleButton>
+        <Border Classes="licenseBody" IsVisible="{Binding IsExpanded}">
+          <StackPanel Spacing="12">
+            <Button Classes="link" Content="View source ↗" Command="{Binding OpenSourceCommand}" />
+            <SelectableTextBlock Classes="mono" Text="{Binding Text}" TextWrapping="Wrap" FontSize="12"
+                                 Foreground="{StaticResource TextSoft}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="32,24,32,40" Spacing="20">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="h1" Text="Attribution" />
+        <TextBlock Classes="sub" Text="The people and open-source projects behind the updater." />
+      </StackPanel>
+      <Border Classes="section">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="h2" Text="Updater" />
+          <ItemsControl Template="{StaticResource CreditTable}" ItemsSource="{Binding UpdaterTeam}"
+                        ItemTemplate="{StaticResource ContributorRow}" />
+        </StackPanel>
+      </Border>
+      <Border Classes="section">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="h2" Text="Fallout Collaboration Project" />
+          <ItemsControl Template="{StaticResource CreditTable}" ItemsSource="{Binding ProjectTeam}"
+                        ItemTemplate="{StaticResource ContributorRow}" />
+          <Button Classes="link" Content="View project on GitHub ↗" Command="{Binding OpenProjectCommand}" />
+        </StackPanel>
+      </Border>
+      <Border Classes="section">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="h2" Text="Third-party licences" />
+          <TextBlock Classes="sub" Text="Direct dependencies of the desktop app, shared core and CLI." />
+          <ItemsControl ItemsSource="{Binding Packages}" ItemTemplate="{StaticResource LicenseTemplate}" />
+          <TextBlock Classes="eyebrow" Text="BUNDLED FONTS" Margin="0,8,0,0" />
+          <ItemsControl ItemsSource="{Binding Fonts}" ItemTemplate="{StaticResource LicenseTemplate}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

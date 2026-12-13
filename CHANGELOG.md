@@ -9,6 +9,7 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 ## [1.2.0-beta.1] - 2026-12-13
 
 ### Added
+- The desktop Attribution page lists the updater developer, FCP core team and offline licences for direct dependencies and bundled fonts.
 - Collapse the desktop sidebar to icons or hide the mod details pane to give the Installed Mods table more room. The app remembers whether the sidebar, mod details and Git output are collapsed between launches.
 
 ### Changed
