@@ -6,6 +6,13 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ## [Unreleased]
 
+### Added
+- Collapse the desktop sidebar to icons or hide the mod details pane to give the Installed Mods table more room. Panel choices reset when you restart the app.
+
+### Changed
+- The desktop app now groups navigation into Library and Application, highlights the active page, and uses count badges, rounded cards and softer borders.
+- The mod details pane automatically hides in narrow windows. Reopening it temporarily collapses the sidebar.
+
 ## [1.1.1] - 2026-12-13
 
 ### Added

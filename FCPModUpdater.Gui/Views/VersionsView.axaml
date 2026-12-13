@@ -39,7 +39,7 @@
               <TextBlock Classes="mono" FontSize="13" Foreground="{StaticResource TextSoft}"
                          Text="{Binding SelectedMod.Ref}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
             </WrapPanel>
-            <Border Classes="note" Padding="12,10" IsVisible="{Binding NeedsDirtyConfirmation}">
+            <Border Classes="note" CornerRadius="8" Padding="12,10" IsVisible="{Binding NeedsDirtyConfirmation}">
               <Grid ColumnDefinitions="Auto,*,Auto">
                 <c:Icon Data="{StaticResource IconWarning}" Size="16" Foreground="{StaticResource Warn}"
                         VerticalAlignment="Center" />

@@ -70,6 +70,45 @@ internal sealed class ShellFixture
 
 public sealed class ViewModelTests : IDisposable
 {
+    [Fact]
+    public void PanelsAreIndependentAndResetForANewShell()
+    {
+        var fixture = new ShellFixture(null);
+        var shell = fixture.Shell;
+        shell.ToggleNavigationCommand.Execute(null);
+        shell.ToggleDetailsCommand.Execute(null);
+        shell.Installed.ToggleDockCommand.Execute(null);
+        Assert.True(shell.IsNavigationCollapsed);
+        Assert.False(shell.ShowDetails);
+        Assert.False(shell.Installed.IsDockOpen);
+        shell.Installed.ShowProblemsTabCommand.Execute(null);
+        Assert.True(shell.Installed.ShowProblems);
+        Assert.False(shell.ShowDetails);
+
+        var next = new ShellFixture(null, fixture.Settings).Shell;
+        Assert.False(next.IsNavigationCollapsed);
+        Assert.True(next.ShowDetails);
+        Assert.True(next.Installed.IsDockOpen);
+    }
+
+    [Fact]
+    public void NarrowWindowPrioritizesTableWithoutLosingPanelChoices()
+    {
+        var shell = new ShellFixture(null).Shell;
+        shell.SetWindowWidth(980);
+        Assert.False(shell.ShowDetails);
+        shell.SetWindowWidth(1280);
+        Assert.True(shell.ShowDetails);
+        shell.SetWindowWidth(980);
+        shell.ToggleDetailsCommand.Execute(null);
+        Assert.True(shell.IsNavigationCollapsed);
+        Assert.True(shell.ShowDetails);
+        shell.ToggleDetailsCommand.Execute(null);
+        shell.SetWindowWidth(1280);
+        Assert.False(shell.ShowDetails);
+        Assert.False(shell.IsNavigationCollapsed);
+    }
+
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"fcp_gui_test_{Guid.NewGuid():N}");
     private readonly ShellFixture _f;
 

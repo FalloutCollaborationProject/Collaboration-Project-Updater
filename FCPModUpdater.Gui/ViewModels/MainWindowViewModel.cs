@@ -29,6 +29,10 @@ public partial class NavItemViewModel(Page page, string label, string iconKey, A
     /// <summary>Resource key of the icon geometry in Styles/Tokens.axaml.</summary>
     public string IconKey { get; } = iconKey;
 
+    public bool HasCount => Count.Length > 0;
+    public string Hint => HasCount ? $"{Label} ({Count})" : Label;
+
+    [NotifyPropertyChangedFor(nameof(HasCount), nameof(Hint))]
     [ObservableProperty] private string _count = "";
     [ObservableProperty] private bool _isActive;
 
@@ -41,6 +45,46 @@ public partial class NavItemViewModel(Page page, string label, string iconKey, A
 /// </summary>
 public partial class MainWindowViewModel : ObservableObject
 {
+    private const double FullLayoutWidth = 232 + 680 + 320;
+    private bool _compactNavigation;
+    private bool _hideDetails;
+    private bool _prioritizeDetails;
+    private double _windowWidth = 1280;
+
+    // Keep 680px for the table when both side panels would crowd it.
+    public bool IsNavigationCollapsed => _compactNavigation ||
+        (CurrentPage == Installed && _windowWidth < FullLayoutWidth && _prioritizeDetails);
+    public bool ShowDetails => !_hideDetails && (IsNavigationCollapsed || _windowWidth >= FullLayoutWidth);
+
+    public void SetWindowWidth(double width)
+    {
+        if (width <= 0 || _windowWidth == width) return;
+        _windowWidth = width;
+        RefreshPanels();
+    }
+
+    [RelayCommand]
+    private void ToggleNavigation()
+    {
+        _compactNavigation = !IsNavigationCollapsed;
+        _prioritizeDetails = false;
+        RefreshPanels();
+    }
+
+    [RelayCommand]
+    private void ToggleDetails()
+    {
+        _hideDetails = ShowDetails;
+        _prioritizeDetails = !_hideDetails && !IsNavigationCollapsed && _windowWidth < FullLayoutWidth;
+        RefreshPanels();
+    }
+
+    private void RefreshPanels()
+    {
+        OnPropertyChanged(nameof(IsNavigationCollapsed));
+        OnPropertyChanged(nameof(ShowDetails));
+    }
+
     private readonly IGitService _git;
     private readonly IGitHubApiService _gitHub;
     private readonly IModDiscoveryService _discovery;
@@ -191,6 +235,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     partial void OnCurrentPageChanged(object value)
     {
+        RefreshPanels();
         OnPropertyChanged(nameof(IsOnSettings));
         OnPropertyChanged(nameof(ShowPage));
         OnPropertyChanged(nameof(ShowChooseFolder));

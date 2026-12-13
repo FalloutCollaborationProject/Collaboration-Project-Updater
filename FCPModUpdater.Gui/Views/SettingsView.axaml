@@ -75,7 +75,7 @@
           </WrapPanel>
 
           <Border Background="{StaticResource Sidebar}" BorderBrush="{StaticResource Line}" BorderThickness="1"
-                  CornerRadius="5" Padding="14,12">
+                  CornerRadius="8" Padding="14,12">
             <StackPanel Spacing="8">
               <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSoft}"
                          Text="Token in use right now" />

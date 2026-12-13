@@ -82,7 +82,7 @@
     </Border>
 
     <!-- Header -->
-    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto" Margin="24,18,24,14">
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto,Auto" Margin="24,18,24,14">
       <StackPanel Spacing="4">
         <TextBlock Classes="h1" Text="Installed mods" />
         <TextBlock Classes="sub" Text="{Binding Summary}" />
@@ -105,10 +105,17 @@
           <TextBlock Text="{Binding UpdateLabel}" />
         </StackPanel>
       </Button>
+      <Button Grid.Column="4" Classes="ghost icon" Margin="8,0,0,0" VerticalAlignment="Center"
+              Command="{Binding Shell.ToggleDetailsCommand}" ToolTip.Tip="Toggle mod details" AutomationProperties.Name="Toggle mod details">
+        <Panel>
+          <c:Icon Data="{StaticResource IconChevronRight}" IsVisible="{Binding Shell.ShowDetails}" />
+          <c:Icon Data="{StaticResource IconChevronLeft}" IsVisible="{Binding !Shell.ShowDetails}" />
+        </Panel>
+      </Button>
     </Grid>
 
     <!-- Table + detail -->
-    <Grid Grid.Row="2" ColumnDefinitions="*,320">
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
       <DockPanel>
         <!-- Segmented filter bar, flush into the search field -->
         <Border DockPanel.Dock="Top" Height="42" Background="{StaticResource Sidebar}"
@@ -294,7 +301,7 @@
       </DockPanel>
 
         <!-- Detail pane -->
-        <Border Grid.Column="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}"
+        <Border Grid.Column="1" Width="320" IsVisible="{Binding Shell.ShowDetails}" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}"
                 BorderThickness="1,1,0,0" Padding="20,18,0,18">
           <Panel>
             <TextBlock Classes="sub" Text="Select a mod to see its details." IsVisible="{Binding !HasSelection}" />
@@ -379,7 +386,7 @@
                       </ItemsControl.ItemsPanel>
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:CommitViewModel">
-                          <Border Background="{StaticResource Control}" CornerRadius="6" Padding="10,8">
+                          <Border Classes="tile" Padding="10,8">
                             <StackPanel Spacing="2">
                               <TextBlock FontSize="13" Text="{Binding Message}" TextWrapping="Wrap" />
                               <TextBlock FontSize="11" Foreground="{StaticResource TextDim}" TextWrapping="Wrap">
@@ -440,21 +447,21 @@
           </StackPanel>
           <CheckBox Grid.Column="2" IsChecked="{Binding OnlySelected}" Margin="8,0" FontSize="12"
                     Padding="6,0,0,0" Content="Selected mod only" VerticalAlignment="Center" />
-          <Button Grid.Column="3" Classes="ghost" FontSize="12" Padding="8,6" CornerRadius="4"
+          <Button Grid.Column="3" Classes="ghost" FontSize="12" Padding="8,6" CornerRadius="8"
                   Command="{Binding CopyOutputCommand}" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <c:Icon Data="{StaticResource IconCopy}" Size="14" />
               <TextBlock Text="Copy" />
             </StackPanel>
           </Button>
-          <Button Grid.Column="4" Classes="ghost" FontSize="12" Padding="8,6" CornerRadius="4"
+          <Button Grid.Column="4" Classes="ghost" FontSize="12" Padding="8,6" CornerRadius="8"
                   Command="{Binding ClearOutputCommand}" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <c:Icon Data="{StaticResource IconTrash}" Size="14" />
               <TextBlock Text="Clear" />
             </StackPanel>
           </Button>
-          <Button Grid.Column="5" Classes="ghost icon" CornerRadius="4" Command="{Binding ToggleDockCommand}"
+          <Button Grid.Column="5" Classes="ghost icon" CornerRadius="8" Command="{Binding ToggleDockCommand}"
                   VerticalAlignment="Center" ToolTip.Tip="Toggle output panel"
                   AutomationProperties.Name="Toggle output panel">
             <Panel>
@@ -498,7 +505,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="svc:Problem">
                     <Border Background="{StaticResource Window}" BorderBrush="{StaticResource Line}"
-                            BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                            BorderThickness="1" CornerRadius="10" ClipToBounds="True">
                       <Grid ColumnDefinitions="3,*">
                         <Border Background="{Binding Stripe}" />
                         <StackPanel Grid.Column="1" Spacing="8" Margin="11,12,14,12">

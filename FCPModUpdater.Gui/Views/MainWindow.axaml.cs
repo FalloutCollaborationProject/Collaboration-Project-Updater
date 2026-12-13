@@ -17,11 +17,15 @@ public partial class MainWindow : Window, IPlatformServices
     {
         InitializeComponent();
         SizeToScreen();
+        SizeChanged += (_, e) => (DataContext as MainWindowViewModel)?.SetWindowWidth(e.NewSize.Width);
 
         DataContextChanged += (_, _) =>
         {
             if (DataContext is MainWindowViewModel shell)
+            {
                 shell.Platform = this;
+                shell.SetWindowWidth(Bounds.Width);
+            }
         };
 
         _relativeTimeTimer.Tick += (_, _) => (DataContext as MainWindowViewModel)?.RefreshRelativeTimes();

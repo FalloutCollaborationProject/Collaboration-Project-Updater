@@ -137,7 +137,29 @@
   </Style>
 
   <!-- Sidebar navigation -->
+  <Style Selector="Border.sidebar">
+    <Setter Property="Width" Value="232" />
+    <Setter Property="Padding" Value="12,16" />
+  </Style>
+  <Style Selector="Border.sidebar.compact">
+    <Setter Property="Width" Value="64" />
+    <Setter Property="Padding" Value="11,16" />
+  </Style>
+  <Style Selector="Border.navCount">
+    <Setter Property="Background" Value="{StaticResource Control}" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="6,1" />
+  </Style>
+  <Style Selector="Border.compact TextBlock.navLabel, Border.compact StackPanel.navBadge">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="Border.compact Button.nav">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
   <Style Selector="Button.nav">
+    <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="12,10" />
     <Setter Property="FontSize" Value="14" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -147,7 +169,7 @@
     <Setter Property="Background" Value="{StaticResource Hover}" />
   </Style>
   <Style Selector="Button.nav.active">
-    <Setter Property="Background" Value="{StaticResource Hover}" />
+    <Setter Property="Background" Value="{StaticResource AccentSurface}" />
     <Setter Property="Foreground" Value="{StaticResource TextStrong}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
@@ -226,10 +248,11 @@
     </Setter>
   </Style>
   <Style Selector="ToggleButton.card.flat">
-    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Padding" Value="16,14" />
   </Style>
   <Style Selector="ToggleButton.card:pointerover">
+    <Setter Property="Background" Value="{StaticResource Hover}" />
     <Setter Property="BorderBrush" Value="{StaticResource LineHover}" />
   </Style>
   <Style Selector="ToggleButton.card:checked">
@@ -377,7 +400,7 @@
     <Setter Property="Background" Value="{StaticResource Control}" />
     <Setter Property="BorderBrush" Value="{StaticResource Line}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="CornerRadius" Value="8" />
   </Style>
   <Style Selector="Border.note">
     <Setter Property="Background" Value="{StaticResource WarnSurface}" />
@@ -648,7 +671,7 @@
     <Setter Property="Background" Value="{StaticResource Panel}" />
     <Setter Property="BorderBrush" Value="{StaticResource Line}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Padding" Value="20,18" />
   </Style>
   <Style Selector="TextBlock.h2">
