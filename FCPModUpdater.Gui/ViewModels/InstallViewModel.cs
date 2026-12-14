@@ -19,6 +19,8 @@ public partial class RepoCardViewModel(RemoteRepo repo, IReadOnlyList<ModCategor
     public string Name => Repo.Name;
     public string Description => Repo.Description?.Trim() ?? "";
     public bool HasDescription => Description.Length > 0;
+    public bool IsOptional { get; } = ModCatalog.IsOptional(repo);
+    public bool IsRecommended => !IsOptional && !NotRecommended;
     public bool IsNew { get; } = ModCatalog.IsNew(repo, DateTimeOffset.UtcNow);
     public bool NotRecommended { get; } = ModCatalog.IsNotRecommended(repo, categories);
     public double CardOpacity => NotRecommended ? 0.85 : 1;
@@ -195,7 +197,7 @@ public partial class InstallViewModel(MainWindowViewModel shell) : ObservableObj
         IReadOnlyList<ModCategory> categories = shell.Categories;
         RepoGroups.Clear();
         foreach (var (category, items) in CategoryGroups.Group(Repos, r => r.Repo.CategoryId, categories))
-            RepoGroups.Add(new RepoGroupViewModel(category, items, _collapsedRepoGroups));
+            RepoGroups.Add(new RepoGroupViewModel(category, items, _collapsedRepoGroups, SelectRecommended));
         LocalGroups.Clear();
         foreach (var (category, items) in CategoryGroups.Group(Locals, l => l.Mod.CategoryId, categories))
             LocalGroups.Add(new LocalGroupViewModel(category, items, _collapsedLocalGroups));
@@ -223,10 +225,21 @@ public partial class InstallViewModel(MainWindowViewModel shell) : ObservableObj
     private void ShowConvert() => IsConvert = true;
 
     [RelayCommand]
-    private void SelectAllRecommended()
+    private void SelectAllRecommended() => SelectRecommended(Repos);
+
+    private void SelectRecommended(IEnumerable<RepoCardViewModel> cards)
     {
-        foreach (RepoCardViewModel card in Repos)
-            card.IsChecked = !card.NotRecommended;
+        List<RepoCardViewModel> optional = [];
+        foreach (var card in cards)
+        {
+            if (card.IsOptional && !card.NotRecommended)
+                optional.Add(card);
+            else
+                card.IsChecked = card.IsRecommended;
+        }
+
+        if (optional.Count > 0)
+            shell.Dialog = new OptionalModsDialogViewModel(shell, optional);
     }
 
     [RelayCommand]

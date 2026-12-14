@@ -403,6 +403,31 @@ public sealed class InstallSelectRecommendedPerCategoryTests : IDisposable
     }
 
     [Fact]
+    public async Task OptionalPicker_OnlyOffersCurrentGroup_ThenAllowsDeselectAll()
+    {
+        _f.Repos.AddRange([
+            new RemoteRepo("Base", "u", "main", null, "", []) { CategoryId = "fcp" },
+            new RemoteRepo("Extra", "u", "main", null, "", ["fcp-optional"]) { CategoryId = "fcp" },
+            new RemoteRepo("Other", "u", "main", null, "", ["fcp-optional"]) { CategoryId = "escp" }
+        ]);
+        await _f.Shell.InitializeAsync();
+        var page = _f.Shell.Install;
+        var group = page.RepoGroups.Single(g => g.Label == "FCP");
+        group.SelectRecommendedCommand.Execute(null);
+        var dialog = Assert.IsType<OptionalModsDialogViewModel>(_f.Shell.Dialog);
+        var choice = Assert.Single(dialog.Choices);
+        Assert.Equal("Extra", choice.Card.Name);
+        Assert.Equal("Deselect all", group.SelectButtonText);
+        choice.IsChecked = true;
+        dialog.ApplyCommand.Execute(null);
+        Assert.Equal(2, page.SelectedCount);
+        Assert.Equal("Deselect all", group.SelectButtonText);
+        group.SelectRecommendedCommand.Execute(null);
+        Assert.Equal(0, page.SelectedCount);
+        Assert.Null(_f.Shell.Dialog);
+    }
+
+    [Fact]
     public async Task SelectRecommended_OnlyTouchesItsOwnCategory()
     {
         _f.Repos.AddRange(

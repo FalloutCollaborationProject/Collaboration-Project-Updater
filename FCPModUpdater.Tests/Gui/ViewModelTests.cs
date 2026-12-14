@@ -366,6 +366,46 @@ public sealed class ViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task OptionalMods_CancelPreservesChoices_ApplyUpdatesOnlyFilteredCards()
+    {
+        _f.Repos.AddRange([
+            Repo("Example"),
+            Repo("Extra") with { Topics = ["FCP-OPTIONAL"] },
+            Repo("Hidden") with { Topics = ["fcp-optional"] },
+            Repo("Excluded") with { Topics = ["fcp-optional", ModCatalog.NotRecommendedTopic] }
+        ]);
+        await _f.Shell.InitializeAsync();
+        var page = _f.Shell.Install;
+        var hidden = page.Repos.Single(c => c.Name == "Hidden");
+        hidden.IsChecked = true;
+        page.SearchText = "Ex";
+        var excluded = page.Repos.Single(c => c.Name == "Excluded");
+        Assert.True(excluded.IsOptional && excluded.NotRecommended);
+        page.SelectAllRecommendedCommand.Execute(null);
+        Assert.Equal(1, page.SelectedCount);
+        var dialog = Assert.IsType<OptionalModsDialogViewModel>(_f.Shell.Dialog);
+        var choice = Assert.Single(dialog.Choices);
+        Assert.Equal("Extra", choice.Card.Name);
+        Assert.False(choice.IsChecked);
+        choice.IsChecked = true;
+        Assert.Equal("1 optional mod selected", dialog.SelectionText);
+        Assert.False(choice.Card.IsChecked);
+        dialog.ApplyCommand.Execute(null);
+        Assert.Null(_f.Shell.Dialog);
+        Assert.Equal(2, page.SelectedCount);
+
+        page.SelectAllRecommendedCommand.Execute(null);
+        dialog = Assert.IsType<OptionalModsDialogViewModel>(_f.Shell.Dialog);
+        Assert.True(Assert.Single(dialog.Choices).IsChecked);
+        dialog.Choices[0].IsChecked = false;
+        dialog.CancelCommand.Execute(null);
+        Assert.Null(_f.Shell.Dialog);
+        Assert.True(hidden.IsChecked);
+        Assert.Equal(2, page.SelectedCount);
+        Assert.False(excluded.IsChecked);
+    }
+
+    [Fact]
     public async Task Install_SelectAllRecommended_SkipsNotRecommended_AndClonesIntoModsFolder()
     {
         _f.Repos.AddRange([Repo("Chems"), Repo("Legacy", notRecommended: true), Repo("Vault")]);

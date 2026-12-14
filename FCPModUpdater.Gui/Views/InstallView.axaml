@@ -104,6 +104,11 @@
                           <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Sunken}"
                                      Text="New" />
                         </Border>
+                        <Border Classes="pill" Padding="8,2" Margin="0,0,8,0" Background="{StaticResource Info}"
+                                IsVisible="{Binding IsOptional}">
+                          <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Sunken}"
+                                     Text="Optional" />
+                        </Border>
                         <Border Classes="pill" Padding="8,2" Background="{StaticResource WarnSurface}"
                                 IsVisible="{Binding NotRecommended}">
                           <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Warn}"

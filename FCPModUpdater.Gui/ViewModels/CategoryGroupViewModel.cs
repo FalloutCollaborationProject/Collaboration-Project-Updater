@@ -43,9 +43,13 @@ public abstract partial class CategoryGroupViewModel : ObservableObject
 
 public sealed partial class RepoGroupViewModel : CategoryGroupViewModel
 {
-    public RepoGroupViewModel(ModCategory? category, IEnumerable<RepoCardViewModel> items, ISet<string> collapsed)
+    private readonly Action<IEnumerable<RepoCardViewModel>> _selectRecommended;
+
+    public RepoGroupViewModel(ModCategory? category, IEnumerable<RepoCardViewModel> items, ISet<string> collapsed,
+        Action<IEnumerable<RepoCardViewModel>> selectRecommended)
         : base(category, collapsed, null)
     {
+        _selectRecommended = selectRecommended;
         Items = new(items);
         foreach (RepoCardViewModel card in Items)
             card.PropertyChanged += (_, e) =>
@@ -60,7 +64,8 @@ public sealed partial class RepoGroupViewModel : CategoryGroupViewModel
 
     /// <summary>True when every recommended card is ticked and no not-recommended one is: the button then deselects.</summary>
     public bool IsRecommendedSelected
-        => Items.Any(c => !c.NotRecommended) && Items.All(c => c.IsChecked == !c.NotRecommended);
+        => Items.Any(c => c.IsRecommended) &&
+           Items.All(c => c.NotRecommended ? !c.IsChecked : c.IsOptional || c.IsChecked);
 
     public string SelectButtonText => IsRecommendedSelected ? "Deselect all" : "Select all recommended";
 
@@ -71,9 +76,14 @@ public sealed partial class RepoGroupViewModel : CategoryGroupViewModel
     [RelayCommand]
     private void SelectRecommended()
     {
-        var deselect = IsRecommendedSelected;
-        foreach (RepoCardViewModel card in Items)
-            card.IsChecked = !deselect && !card.NotRecommended;
+        if (!IsRecommendedSelected)
+        {
+            _selectRecommended(Items);
+            return;
+        }
+
+        foreach (var card in Items)
+            card.IsChecked = false;
     }
 }
 
