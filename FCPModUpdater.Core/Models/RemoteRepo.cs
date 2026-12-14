@@ -11,6 +11,8 @@ public record RemoteRepo(
     [property: JsonPropertyName("topics")] IReadOnlyList<string> Topics
 )
 {
+    [JsonPropertyName("created_at")] public DateTimeOffset? CreatedAt { get; init; }
+
     [JsonPropertyName("pushed_at")] public DateTimeOffset? PushedAt { get; init; }
 
     /// <summary>Repository size as reported by GitHub, in kilobytes.</summary>

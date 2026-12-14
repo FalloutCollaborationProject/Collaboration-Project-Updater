@@ -27,6 +27,20 @@ public class GitHubApiServiceTests : IDisposable
             Topics: topics ?? ["rimworld-mod"]);
 
     [Fact]
+    public async Task OrganizationRepos_ReadsCreationDate()
+    {
+        _handler.ResponseQueue.Enqueue(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("""
+                [{"name":"Example","topics":["rimworld-mod"],"created_at":"2026-01-01T12:00:00Z"}]
+                """)
+        });
+
+        var repos = await _service.GetOrganizationReposAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero), Assert.Single(repos).CreatedAt);
+    }
+
+    [Fact]
     public async Task SinglePageOfRepos_ReturnsFilteredByTopic()
     {
         CancellationToken token = TestContext.Current.CancellationToken;

@@ -6,6 +6,9 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ## [Unreleased]
 
+### Added
+- Desktop install cards show a **New** badge for repositories created in the past 30 days or marked with the `fcp-new` GitHub topic.
+
 ## [1.2.0-beta.1] - 2026-12-13
 
 ### Added

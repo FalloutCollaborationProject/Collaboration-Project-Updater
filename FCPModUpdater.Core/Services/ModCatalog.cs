@@ -7,6 +7,10 @@ namespace FCPModUpdater.Services;
 /// </summary>
 public static class ModCatalog
 {
+    public static bool IsNew(RemoteRepo repo, DateTimeOffset now) =>
+        repo.Topics?.Contains("fcp-new", StringComparer.OrdinalIgnoreCase) == true ||
+        (repo.CreatedAt is { } created && created <= now && now - created <= TimeSpan.FromDays(30));
+
     /// <summary>The FCP not-recommended topic.</summary>
     public const string NotRecommendedTopic = "fcp-not-recommended";
 

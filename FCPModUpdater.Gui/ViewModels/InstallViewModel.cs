@@ -19,6 +19,7 @@ public partial class RepoCardViewModel(RemoteRepo repo, IReadOnlyList<ModCategor
     public string Name => Repo.Name;
     public string Description => Repo.Description?.Trim() ?? "";
     public bool HasDescription => Description.Length > 0;
+    public bool IsNew { get; } = ModCatalog.IsNew(repo, DateTimeOffset.UtcNow);
     public bool NotRecommended { get; } = ModCatalog.IsNotRecommended(repo, categories);
     public double CardOpacity => NotRecommended ? 0.85 : 1;
 
