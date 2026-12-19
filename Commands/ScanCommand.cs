@@ -17,7 +17,7 @@ public class ScanCommand(
     SettingsStore settingsStore,
     GitHubTokenProvider tokenProvider) : AsyncCommand<ModPathSettings>
 {
-    protected override async Task<int> ExecuteAsync(CommandContext context, ModPathSettings settings,
+    public override async Task<int> ExecuteAsync(CommandContext context, ModPathSettings settings,
         CancellationToken cancellationToken)
     {
         try

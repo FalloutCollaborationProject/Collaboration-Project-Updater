@@ -41,7 +41,7 @@
       <!-- From GitHub -->
       <DockPanel IsVisible="{Binding IsInstall}">
         <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="24,0,24,14">
-          <TextBox Width="360" Watermark="Search repositories" Text="{Binding SearchText}">
+          <TextBox Width="360" PlaceholderText="Search repositories" Text="{Binding SearchText}">
             <TextBox.InnerLeftContent>
               <c:Icon Data="{StaticResource IconSearch}" Size="14" Foreground="{StaticResource TextDim}"
                       Margin="10,0,0,0" VerticalAlignment="Center" />

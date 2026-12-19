@@ -13,7 +13,7 @@ public class SettingsShowCommand(SettingsStore store, GitHubTokenProvider tokens
     [UsedImplicitly]
     public class Options : CommandSettings;
 
-    protected override int Execute(CommandContext context, Options settings, CancellationToken ct)
+    public override int Execute(CommandContext context, Options settings, CancellationToken ct)
     {
         Render(store, tokens);
         return 0;
@@ -58,7 +58,7 @@ public class SettingsSetCommand(SettingsStore store) : Command<SettingsSetComman
         public required string Value { get; init; }
     }
 
-    protected override int Execute(CommandContext context, Options options, CancellationToken ct)
+    public override int Execute(CommandContext context, Options options, CancellationToken ct)
         => SettingsCommandHelpers.Apply(store, options.Key, options.Value);
 }
 
@@ -73,7 +73,7 @@ public class SettingsUnsetCommand(SettingsStore store) : Command<SettingsUnsetCo
         public required string Key { get; init; }
     }
 
-    protected override int Execute(CommandContext context, Options options, CancellationToken ct)
+    public override int Execute(CommandContext context, Options options, CancellationToken ct)
         => SettingsCommandHelpers.Apply(store, options.Key, null);
 }
 

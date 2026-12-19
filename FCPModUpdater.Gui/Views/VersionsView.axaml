@@ -136,7 +136,7 @@
           <StackPanel Spacing="8" MaxWidth="420" HorizontalAlignment="Left" Margin="0,3,0,0"
                       IsVisible="{Binding IsManual}">
             <TextBlock FontSize="13" FontWeight="SemiBold" Text="Commit hash" />
-            <TextBox Classes="mono" Width="420" Watermark="e.g. 3c7d2b8" Text="{Binding ManualHash}" />
+            <TextBox Classes="mono" Width="420" PlaceholderText="e.g. 3c7d2b8" Text="{Binding ManualHash}" />
             <TextBlock Classes="meta" Text="Checks out the commit in detached HEAD state." />
           </StackPanel>
 

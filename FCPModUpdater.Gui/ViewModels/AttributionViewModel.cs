@@ -23,16 +23,16 @@ public sealed partial class AttributionViewModel(Action<string> openUrl)
 
     public IReadOnlyList<LicenseEntry> Packages { get; } =
     [
-        new("Avalonia", "11.3.23", "Avalonia", "AvaloniaUI/Avalonia", openUrl),
-        new("Avalonia.Desktop", "11.3.23", "Avalonia", "AvaloniaUI/Avalonia", openUrl),
-        new("Avalonia.Themes.Fluent", "11.3.23", "Avalonia", "AvaloniaUI/Avalonia", openUrl),
-        new("CliWrap", "3.10.1", "CliWrap", "Tyrrrz/CliWrap", openUrl),
-        new("CommunityToolkit.Mvvm", "8.4.0", "Toolkit", "CommunityToolkit/dotnet", openUrl),
-        new("JetBrains.Annotations", "2025.2.4", "Annotations", "JetBrains/JetBrains.Annotations", openUrl),
-        new("Microsoft.Extensions.DependencyInjection", "10.0.5", "DotNet", "dotnet/runtime", openUrl),
-        new("Microsoft.Extensions.Http", "10.0.5", "DotNet", "dotnet/runtime", openUrl),
-        new("Spectre.Console", "0.55.0", "Spectre", "spectreconsole/spectre.console", openUrl),
-        new("Spectre.Console.Cli", "0.55.0", "Spectre", "spectreconsole/spectre.console.cli", openUrl),
+        new("Avalonia", "12.2.2", "Avalonia", "AvaloniaUI/Avalonia", openUrl),
+        new("Avalonia.Desktop", "12.2.2", "Avalonia", "AvaloniaUI/Avalonia", openUrl),
+        new("Avalonia.Themes.Fluent", "12.2.2", "Avalonia", "AvaloniaUI/Avalonia", openUrl),
+        new("CliWrap", "3.12.0", "CliWrap", "Tyrrrz/CliWrap", openUrl),
+        new("CommunityToolkit.Mvvm", "8.4.2", "Toolkit", "CommunityToolkit/dotnet", openUrl),
+        new("JetBrains.Annotations", "2026.2.0", "Annotations", "JetBrains/JetBrains.Annotations", openUrl),
+        new("Microsoft.Extensions.DependencyInjection", "11.0.1", "DotNet", "dotnet/runtime", openUrl),
+        new("Microsoft.Extensions.Http", "11.0.1", "DotNet", "dotnet/runtime", openUrl),
+        new("Spectre.Console", "0.57.2", "Spectre", "spectreconsole/spectre.console", openUrl),
+        new("Spectre.Console.Cli", "0.57.2", "Spectre", "spectreconsole/spectre.console.cli", openUrl),
         new("Velopack", "1.2.161", "Velopack", "velopack/velopack", openUrl)
     ];
 

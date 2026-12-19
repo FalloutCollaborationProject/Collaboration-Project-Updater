@@ -34,7 +34,7 @@
           <TextBlock FontSize="13" Foreground="{StaticResource TextSoft}" Text="{Binding PathLabel}" />
           <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
             <TextBox Classes="mono field" FontSize="13" Text="{Binding PathText}"
-                     Watermark="{Binding PathExample}"
+                     PlaceholderText="{Binding PathExample}"
                      AutomationProperties.Name="Location of git.exe" />
             <Button Grid.Column="1" Classes="secondary" Content="Browse…" Command="{Binding BrowseCommand}" />
             <Button Grid.Column="2" Classes="secondary" Content="Use this" Command="{Binding UsePathCommand}"

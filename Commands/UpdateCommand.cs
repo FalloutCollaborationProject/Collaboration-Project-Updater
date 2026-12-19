@@ -19,7 +19,7 @@ public class UpdateCommand(
     public static IReadOnlyList<InstalledMod> GetUpdateableMods(IReadOnlyList<InstalledMod> mods)
         => ModCatalog.GetUpdateableMods(mods);
 
-    protected override async Task<int> ExecuteAsync(CommandContext context, UpdateSettings settings,
+    public override async Task<int> ExecuteAsync(CommandContext context, UpdateSettings settings,
         CancellationToken ct)
     {
         try

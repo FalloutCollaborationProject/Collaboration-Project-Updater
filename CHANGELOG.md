@@ -6,6 +6,9 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ## [Unreleased]
 
+### Changed
+- Upgraded the desktop app and CLI to .NET 11 and updated their dependencies. Building from source now requires the .NET 11 SDK.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added
