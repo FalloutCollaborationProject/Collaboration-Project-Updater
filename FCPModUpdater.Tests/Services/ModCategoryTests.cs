@@ -269,6 +269,40 @@ public sealed class InstallCategoryFilterTests : IDisposable
     }
 
     [Fact]
+    public void WorkshopLinks_OpenCollectionAndModulesInBrowserOrSteam()
+    {
+        var platform = Substitute.For<FCPModUpdater.Gui.Services.IPlatformServices>();
+        _f.Shell.Platform = platform;
+        var page = _f.Shell.Install;
+        foreach (long id in page.Fip.Modules.Select(m => m.WorkshopId).Append(page.Fip.CollectionId))
+        {
+            page.OpenWorkshopCommand.Execute(id);
+            page.OpenInSteamCommand.Execute(id);
+            string url = $"https://steamcommunity.com/sharedfiles/filedetails/?id={id}";
+            platform.Received(1).OpenUrl(url);
+            platform.Received(1).OpenUrl("steam://openurl/" + url);
+        }
+    }
+
+    [Fact]
+    public async Task WorkshopCategory_IsSearchableWithoutRepositories()
+    {
+        await _f.Shell.InitializeAsync();
+        var page = _f.Shell.Install;
+        Assert.Equal(14, page.FipModules.Count);
+        Assert.Equal(14, page.FipModules.Select(m => m.WorkshopId).Distinct().Count());
+        Assert.False(page.IsEmpty);
+        page.SelectedCategory = page.BrowseCategories.Single(c => c.Label == "FIP");
+        page.SearchText = "casinos";
+        Assert.Equal("FIP - Lucky 38", Assert.Single(page.FipModules).Name);
+        await _f.Shell.RescanAsync();
+        Assert.True(page.IsFip);
+        page.IsConvert = true;
+        Assert.False(page.IsFip);
+        Assert.DoesNotContain(page.Categories, c => c.Label == "FIP");
+    }
+
+    [Fact]
     public async Task CategoryDropdown_FiltersReposAndSelection()
     {
         _f.Repos.AddRange(
@@ -286,7 +320,13 @@ public sealed class InstallCategoryFilterTests : IDisposable
         Assert.Equal(["FCP", "ESCP"], page.RepoGroups.Select(g => g.Label));
 
         page.Repos.First(r => r.Name == "FCP-A").IsChecked = true;
+        page.SelectedCategory = page.BrowseCategories.Single(c => c.Label == "FIP");
+        page.SelectAllRecommendedCommand.Execute(null);
+        Assert.Empty(page.Repos);
+        Assert.Equal(0, page.SelectedCount);
+        Assert.False(page.ConfirmCommand.CanExecute(null));
         page.SelectedCategory = page.Categories.Single(c => c.Id == "escp");
+        Assert.False(page.ShowFip);
 
         Assert.Equal(["ESCP-A", "ESCP-B"], page.Repos.Select(r => r.Name));
         Assert.Equal(["ESCP"], page.RepoGroups.Select(g => g.Label));

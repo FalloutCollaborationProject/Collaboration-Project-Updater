@@ -3,13 +3,13 @@ using FCPModUpdater.Models;
 
 namespace FCPModUpdater.Gui.ViewModels;
 
-/// <summary>An entry of a category dropdown; <see cref="Category"/> is null for "All categories".</summary>
-public sealed record CategoryOption(ModCategory? Category)
+/// <summary>An entry of a category dropdown; <see cref="Category"/> is null for All and display-only entries.</summary>
+public sealed record CategoryOption(ModCategory? Category, string? DisplayOnlyLabel = null)
 {
     public static readonly CategoryOption All = new((ModCategory?)null);
 
     public string? Id => Category?.Id;
-    public string Label => Category?.DisplayName ?? "All categories";
+    public string Label => DisplayOnlyLabel ?? Category?.DisplayName ?? "All categories";
     public override string ToString() => Label;
 
     /// <summary>"All" followed by every category; reuses <paramref name="current"/>'s match when it still exists.</summary>

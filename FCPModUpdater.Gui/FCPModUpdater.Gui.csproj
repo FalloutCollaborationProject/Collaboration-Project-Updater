@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets/**" Exclude="Assets/**/*.txt" />
+    <EmbeddedResource Include="Fip.json" LogicalName="Fip.json" />
     <EmbeddedResource Include="Assets/Licenses/*.txt;Assets/Fonts/*-LICENSE.txt" LogicalName="Licenses.%(Filename)%(Extension)" />
   </ItemGroup>
 

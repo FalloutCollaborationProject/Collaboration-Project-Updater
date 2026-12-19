@@ -6,6 +6,9 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ## [Unreleased]
 
+### Added
+- Ability to browse Fallout Immersion Project (FIP) mods in the desktop installer and open their Workshop pages in a browser or the Steam client.
+
 ### Changed
 - Upgraded the desktop app and CLI to .NET 11 and updated their dependencies. Building from source now requires the .NET 11 SDK.
 

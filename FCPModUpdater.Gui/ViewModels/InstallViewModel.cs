@@ -64,12 +64,46 @@ public partial class InstallViewModel(MainWindowViewModel shell) : ObservableObj
     public ObservableCollection<RepoCardViewModel> Repos { get; } = [];
     public ObservableCollection<LocalFolderViewModel> Locals { get; } = [];
 
-    /// <summary>"All categories" followed by each enabled category.</summary>
+    public FipCatalog Fip { get; } = FipCatalog.Load();
+    public IReadOnlyList<CategoryOption> BrowseCategories => [.. Categories, new(null, Fip.Label)];
+    public bool IsFip => SelectedCategory.DisplayOnlyLabel != null;
+    public bool ShowFip => FipModules.Count > 0;
+
+    [ObservableProperty] private bool _fipExpanded = true;
+    [ObservableProperty] private IReadOnlyList<WorkshopModule> _fipModules = [];
+
+    [RelayCommand]
+    private void ToggleFip() => FipExpanded = !FipExpanded;
+
+    private static string WorkshopUrl(long id) => $"https://steamcommunity.com/sharedfiles/filedetails/?id={id}";
+
+    [RelayCommand]
+    private void OpenWorkshop(long id) => shell.Platform.OpenUrl(WorkshopUrl(id));
+
+    [RelayCommand]
+    private void OpenInSteam(long id) => shell.Platform.OpenUrl($"steam://openurl/{WorkshopUrl(id)}");
+
+    [NotifyPropertyChangedFor(nameof(BrowseCategories))]
     [ObservableProperty] private IReadOnlyList<CategoryOption> _categories = [CategoryOption.All];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Subheading))]
+    [NotifyPropertyChangedFor(nameof(MigrationCategory))]
+    [NotifyPropertyChangedFor(nameof(BrowseCategory))]
     private CategoryOption _selectedCategory = CategoryOption.All;
+
+    // ComboBoxes clear their selection when their item lists change. Ignore these transient nulls.
+    public CategoryOption? BrowseCategory
+    {
+        get => SelectedCategory;
+        set { if (value != null && IsInstall) SelectedCategory = value; }
+    }
+
+    public CategoryOption? MigrationCategory
+    {
+        get => IsFip ? CategoryOption.All : SelectedCategory;
+        set { if (value != null && IsConvert) SelectedCategory = value; }
+    }
 
     /// <summary>The dropdown and group headers only show when there is more than one category.</summary>
     public bool HasCategories => Categories.Count > 2;
@@ -101,7 +135,12 @@ public partial class InstallViewModel(MainWindowViewModel shell) : ObservableObj
 
     [ObservableProperty] private string _searchText = "";
 
-    partial void OnIsConvertChanged(bool value) => shell.OnInstallTabChanged();
+    partial void OnIsConvertChanged(bool value)
+    {
+        if (value && IsFip)
+            SelectedCategory = CategoryOption.All;
+        shell.OnInstallTabChanged();
+    }
 
     public bool IsInstall => !IsConvert;
 
@@ -109,12 +148,13 @@ public partial class InstallViewModel(MainWindowViewModel shell) : ObservableObj
 
     public string Subheading => IsConvert
         ? "Local copies that match a mod repository. Migrating turns each into a Git clone so it can be updated."
+        : IsFip ? $"{Fip.Title} · {Fip.Modules.Length} Steam Workshop mods"
         : $"{_orgRepoCount} mod {(_orgRepoCount == 1 ? "repository" : "repositories")}{CategorySuffix} · {VisibleRepos.Count()} not installed";
 
     private string CategorySuffix => SelectedCategory.Category is { } c ? $" in {c.DisplayName}" : "";
 
     private IEnumerable<RepoCardViewModel> VisibleRepos
-        => _allRepos.Where(r => SelectedCategory.Id is not { } id || r.Repo.CategoryId.Equals(id, StringComparison.OrdinalIgnoreCase));
+        => IsFip ? [] : _allRepos.Where(r => SelectedCategory.Id is not { } id || r.Repo.CategoryId.Equals(id, StringComparison.OrdinalIgnoreCase));
 
     private IEnumerable<LocalFolderViewModel> VisibleLocals
         => _allLocals.Where(l => SelectedCategory.Id is not { } id || string.Equals(l.Mod.CategoryId, id, StringComparison.OrdinalIgnoreCase));
@@ -126,10 +166,11 @@ public partial class InstallViewModel(MainWindowViewModel shell) : ObservableObj
         ? $"Migrate {Humanize.Count(SelectedCount, "mod")}"
         : $"Install {Humanize.Count(SelectedCount, "mod")}";
 
-    public bool IsEmpty => IsConvert ? Locals.Count == 0 : Repos.Count == 0;
+    public bool IsEmpty => IsConvert ? Locals.Count == 0 : Repos.Count == 0 && !ShowFip;
 
     public string EmptyText => IsConvert
         ? "No local mods found that match a mod repository."
+        : SearchText.Trim().Length > 0 ? "No mods match your search."
         : !VisibleRepos.Any()
             ? "All mods are already installed."
             : "No repositories match your search.";
@@ -146,7 +187,10 @@ public partial class InstallViewModel(MainWindowViewModel shell) : ObservableObj
             local.PropertyChanged -= OnItemChanged;
 
         IReadOnlyList<ModCategory> categories = shell.Categories;
-        (Categories, SelectedCategory) = CategoryOption.Build(categories, SelectedCategory);
+        var (options, selected) = CategoryOption.Build(categories, SelectedCategory);
+        var current = IsFip ? SelectedCategory : selected;
+        Categories = options;
+        SelectedCategory = current;
         OnPropertyChanged(nameof(HasCategories));
 
         _allRepos = ModCatalog.GetAvailableInstallRepos(shell.OrgRepos, shell.Mods.Select(m => m.Name), categories: categories)
@@ -167,10 +211,15 @@ public partial class InstallViewModel(MainWindowViewModel shell) : ObservableObj
         RefreshSelection();
     }
 
-    partial void OnSearchTextChanged(string value) => ApplySearch();
+    partial void OnSearchTextChanged(string value)
+    {
+        ApplySearch();
+        RefreshSelection();
+    }
 
     partial void OnSelectedCategoryChanged(CategoryOption value)
     {
+        OnPropertyChanged(nameof(IsFip));
         ApplySearch();
         RefreshSelection();
     }
@@ -178,6 +227,12 @@ public partial class InstallViewModel(MainWindowViewModel shell) : ObservableObj
     private void ApplySearch()
     {
         var search = SearchText.Trim();
+        FipModules = SelectedCategory.Id == null
+            ? Fip.Modules.Where(m => m.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
+                || m.Description.Contains(search, StringComparison.OrdinalIgnoreCase)
+                || Fip.Title.Contains(search, StringComparison.OrdinalIgnoreCase)).ToArray()
+            : [];
+        OnPropertyChanged(nameof(ShowFip));
         Repos.Clear();
         Locals.Clear();
 

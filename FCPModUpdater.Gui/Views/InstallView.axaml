@@ -4,10 +4,32 @@
              xmlns:c="using:FCPModUpdater.Gui.Controls"
              x:Class="FCPModUpdater.Gui.Views.InstallView"
              x:DataType="vm:InstallViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="WorkshopLinks" x:DataType="x:Int64">
+      <StackPanel>
+        <Button Classes="ghost" FontSize="12" HorizontalAlignment="Left" Padding="4,1"
+                Command="{Binding $parent[UserControl].((vm:InstallViewModel)DataContext).OpenWorkshopCommand}"
+                CommandParameter="{Binding}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <c:Icon Data="{StaticResource IconExternal}" Size="14" VerticalAlignment="Center" />
+            <TextBlock Text="View on Steam" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ghost" FontSize="12" HorizontalAlignment="Left" Padding="4,1"
+                Command="{Binding $parent[UserControl].((vm:InstallViewModel)DataContext).OpenInSteamCommand}"
+                CommandParameter="{Binding}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <PathIcon Data="{StaticResource IconSteam}" Width="14" Height="14" VerticalAlignment="Center" />
+            <TextBlock Text="Open in Steam" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
   <DockPanel>
 
     <!-- Action bar -->
-    <Border DockPanel.Dock="Bottom" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}"
+    <Border IsVisible="{Binding !IsFip}" DockPanel.Dock="Bottom" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}"
             BorderThickness="0,1,0,0" Padding="24,14">
       <Grid ColumnDefinitions="*,Auto,Auto">
         <TextBlock FontSize="13" Foreground="{StaticResource TextSoft}" VerticalAlignment="Center">
@@ -29,7 +51,7 @@
       <Border Grid.Column="1" Background="{StaticResource Control}" BorderBrush="{StaticResource LineStrong}"
               BorderThickness="1" CornerRadius="6" Padding="3" VerticalAlignment="Bottom">
         <StackPanel Orientation="Horizontal">
-          <Button Classes="segment" Classes.active="{Binding IsInstall}" Content="From GitHub"
+          <Button Classes="segment" Classes.active="{Binding IsInstall}" Content="Browse mods"
                   Command="{Binding ShowInstallCommand}" />
           <Button Classes="segment" Classes.active="{Binding IsConvert}" Content="Migrate local mods"
                   Command="{Binding ShowConvertCommand}" />
@@ -38,29 +60,26 @@
     </Grid>
 
     <Panel>
-      <!-- From GitHub -->
+      <!-- Browse mods -->
       <DockPanel IsVisible="{Binding IsInstall}">
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="24,0,24,14">
-          <TextBox Width="360" PlaceholderText="Search repositories" Text="{Binding SearchText}">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="24,0,24,14">
+          <TextBox Width="260" PlaceholderText="Search mods" Text="{Binding SearchText}">
             <TextBox.InnerLeftContent>
               <c:Icon Data="{StaticResource IconSearch}" Size="14" Foreground="{StaticResource TextDim}"
                       Margin="10,0,0,0" VerticalAlignment="Center" />
             </TextBox.InnerLeftContent>
           </TextBox>
           <ComboBox Grid.Column="1" Classes="category" Margin="12,0,0,0" MinWidth="170" HorizontalAlignment="Left"
-                    ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
-                    IsVisible="{Binding HasCategories}" AutomationProperties.Name="Mod category" />
-          <Button Grid.Column="2" Classes="outline" Padding="12,8" Content="Select all recommended"
-                  IsVisible="{Binding !HasCategories}"
-                  Command="{Binding SelectAllRecommendedCommand}" />
+                    ItemsSource="{Binding BrowseCategories}" SelectedItem="{Binding BrowseCategory}"
+                    AutomationProperties.Name="Mod category" />
         </Grid>
         <ScrollViewer>
+          <StackPanel>
           <ItemsControl ItemsSource="{Binding RepoGroups}" Margin="24,0,24,24">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:RepoGroupViewModel">
               <StackPanel Spacing="10" Margin="0,0,0,14">
-                <Grid Classes="installCategoryHeader" ColumnDefinitions="*,Auto" ColumnSpacing="10"
-                      IsVisible="{Binding $parent[UserControl].((vm:InstallViewModel)DataContext).HasCategories}">
+                <Grid Classes="installCategoryHeader" ColumnDefinitions="*,Auto" ColumnSpacing="10">
                 <Button Classes="groupHeader" Command="{Binding ToggleCommand}"
                         AutomationProperties.Name="{Binding Label}">
                   <StackPanel Orientation="Horizontal" Spacing="8">
@@ -130,6 +149,56 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <StackPanel Margin="24,0,24,24" IsVisible="{Binding ShowFip}">
+            <Grid Classes="installCategoryHeader" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <Button Classes="groupHeader" Command="{Binding ToggleFipCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <c:Icon Classes="chevron" Classes.collapsed="{Binding !FipExpanded}"
+                          Data="{StaticResource IconChevronDown}" Size="14" />
+                  <TextBlock Classes="strong" Text="{Binding Fip.Title}" />
+                  <TextBlock Classes="sub" Text="{Binding FipModules.Count}" />
+                </StackPanel>
+              </Button>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                <TextBlock Classes="sub" Text="Collection" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <Button Classes="ghost icon" Width="28" Height="28" Padding="0"
+                        ToolTip.Tip="View collection in browser" AutomationProperties.Name="View collection in browser"
+                        Command="{Binding OpenWorkshopCommand}" CommandParameter="{Binding Fip.CollectionId}">
+                  <c:Icon Data="{StaticResource IconExternal}" Size="16" />
+                </Button>
+                <Button Classes="ghost icon" Width="28" Height="28" Padding="0"
+                        ToolTip.Tip="Open collection in Steam" AutomationProperties.Name="Open collection in Steam"
+                        Command="{Binding OpenInSteamCommand}" CommandParameter="{Binding Fip.CollectionId}">
+                  <PathIcon Data="{StaticResource IconSteam}" Width="16" Height="16" />
+                </Button>
+              </StackPanel>
+            </Grid>
+            <StackPanel IsVisible="{Binding FipExpanded}">
+              <TextBlock Classes="sub" Margin="4,0,4,10" TextWrapping="Wrap" Text="{Binding Fip.Introduction}" />
+              <ItemsControl ItemsSource="{Binding FipModules}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <c:AutoGrid MinColumnWidth="652" Gap="8" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:WorkshopModule">
+                    <Border Background="{StaticResource Panel}" CornerRadius="6" Padding="10">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                          <TextBlock Classes="strong" Text="{Binding Name}" TextWrapping="Wrap" />
+                          <TextBlock Classes="sub" Text="{Binding Description}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ContentControl Grid.Column="1" Content="{Binding WorkshopId}" VerticalAlignment="Center"
+                                        ContentTemplate="{StaticResource WorkshopLinks}" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+          </StackPanel>
         </ScrollViewer>
       </DockPanel>
 
@@ -137,7 +206,7 @@
       <ScrollViewer IsVisible="{Binding IsConvert}">
         <StackPanel Spacing="12" Margin="24,0,24,24">
           <ComboBox Classes="category" MinWidth="170" HorizontalAlignment="Left"
-                    ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                    ItemsSource="{Binding Categories}" SelectedItem="{Binding MigrationCategory}"
                     IsVisible="{Binding HasCategories}" AutomationProperties.Name="Mod category" />
           <Border Classes="note">
             <Grid ColumnDefinitions="Auto,*">

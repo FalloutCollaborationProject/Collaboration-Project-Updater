@@ -1,0 +1,78 @@
+{
+    "Label": "FIP",
+    "Title": "Fallout Immersion Project",
+    "Introduction": "FIP is an independent community project. It requires FCP and has no official affiliation with it.",
+    "CollectionId": 3707488006,
+    "Modules": [
+        {
+            "Name": "FIP - Donaustahl",
+            "Description": "Vanilla and modded terminology cleanup.",
+            "WorkshopId": 3592202124
+        },
+        {
+            "Name": "FIP - H&H Tools",
+            "Description": "Factions, cultures, names, and starting scenarios.",
+            "WorkshopId": 3665532846
+        },
+        {
+            "Name": "FIP - Arktos",
+            "Description": "Biomes, landmarks, wildlife, and world generation.",
+            "WorkshopId": 3592202704
+        },
+        {
+            "Name": "FIP - West Tek",
+            "Description": "FEV, mutations, S.P.E.C.I.A.L., and xenotypes.",
+            "WorkshopId": 3592202407
+        },
+        {
+            "Name": "FIP - RobCo",
+            "Description": "Robots, Mechanitor progression, bosses, and quests.",
+            "WorkshopId": 3563825876
+        },
+        {
+            "Name": "FIP - Greenway",
+            "Description": "Ideologies, mutant beliefs, and the Treefather.",
+            "WorkshopId": 3698413567
+        },
+        {
+            "Name": "FIP - Whitespring",
+            "Description": "The Enclave, ranks, votes, and Royalty.",
+            "WorkshopId": 3687522435
+        },
+        {
+            "Name": "FIP - Hubris",
+            "Description": "Cryptid revelations, occultists, and Mothman.",
+            "WorkshopId": 3698412697
+        },
+        {
+            "Name": "FIP - REPCONN",
+            "Description": "Hellion aircraft and Odyssey aerospace.",
+            "WorkshopId": 3688034883
+        },
+        {
+            "Name": "FIP - Poseidon",
+            "Description": "Oil, propane, energy, and pre-War industry.",
+            "WorkshopId": 3700612546
+        },
+        {
+            "Name": "FIP - Lucky 38",
+            "Description": "Hospitality, casinos, food, and services.",
+            "WorkshopId": 3700613098
+        },
+        {
+            "Name": "FIP - Big MT",
+            "Description": "Anomaly creatures, experiments, and materials.",
+            "WorkshopId": 3760676309
+        },
+        {
+            "Name": "FIP - Future-Tec",
+            "Description": "Vault-Tec and pre-War quest conversions.",
+            "WorkshopId": 3760677126
+        },
+        {
+            "Name": "FIP - Corvega",
+            "Description": "Chryslus and Corvega vehicles.",
+            "WorkshopId": 3760683002
+        }
+    ]
+}
