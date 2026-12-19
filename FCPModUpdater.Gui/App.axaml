@@ -15,10 +15,6 @@
     </ResourceDictionary>
   </Application.Resources>
 
-  <Application.Styles>
-    <FluentTheme />
-    <StyleInclude Source="/Styles/Styles.axaml" />
-  </Application.Styles>
 
   <Application.DataTemplates>
     <DataTemplate DataType="vm:InstalledModsViewModel"><views:InstalledModsView /></DataTemplate>

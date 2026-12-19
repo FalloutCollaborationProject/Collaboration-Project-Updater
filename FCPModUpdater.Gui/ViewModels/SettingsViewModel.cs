@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FCPModUpdater.Gui.Services;
 using FCPModUpdater.Models;
 using FCPModUpdater.Services;
 using FCPModUpdater.Settings;
@@ -40,6 +41,7 @@ public partial class SettingsViewModel : ObservableObject
 
         _loading = true;
         AppSettings s = store.Current;
+        _selectedTheme = DesktopThemes.Resolve(s.DesktopTheme);
         _token = s.GitHubToken ?? "";
         _gameVersionText = s.GameVersionOverride ?? "";
         _updateParallelism = s.EffectiveUpdateParallelism;
@@ -47,6 +49,19 @@ public partial class SettingsViewModel : ObservableObject
             .Select(c => new CategoryToggleViewModel(c, OnCategoryToggled))
             .ToList();
         _loading = false;
+    }
+
+    public IReadOnlyList<string> Themes => DesktopThemes.Names;
+
+    private string _selectedTheme;
+    public string SelectedTheme
+    {
+        get => _selectedTheme;
+        set
+        {
+            if (Themes.Contains(value) && SetProperty(ref _selectedTheme, value))
+                _store.Update(s => s with { DesktopTheme = value });
+        }
     }
 
     // ── Mod categories ───────────────────────────────────────────────────────

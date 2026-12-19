@@ -11,6 +11,14 @@
         <TextBlock Classes="sub" Text="Changes save automatically." />
       </StackPanel>
 
+      <Border Classes="section">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="h2" Text="Appearance" VerticalAlignment="Center" />
+          <ComboBox Grid.Column="1" MinWidth="160" Classes="category" AutomationProperties.Name="Desktop theme"
+                    ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme, Mode=TwoWay}" />
+        </Grid>
+      </Border>
+
       <!-- Mods folder -->
       <Border Classes="section">
         <StackPanel Spacing="12">

@@ -20,6 +20,7 @@ public class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             ServiceProvider services = BuildServices(desktop.Args ?? []);
+            DesktopThemes.Attach(this, services.GetRequiredService<SettingsStore>());
             var shell = services.GetRequiredService<MainWindowViewModel>();
 
             desktop.MainWindow = new MainWindow { DataContext = shell };

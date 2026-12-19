@@ -15,6 +15,8 @@ public sealed record AppSettings
     public string? GitPath { get; init; }
 
     // Explicit desktop panel choices, independent of temporary window-size adjustments.
+    public string? DesktopTheme { get; init; }
+
     public bool NavigationCollapsed { get; init; }
     public bool DetailsCollapsed { get; init; }
     public bool OutputCollapsed { get; init; }

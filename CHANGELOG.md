@@ -6,9 +6,11 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ## [Unreleased]
 
+### Added
+- Added desktop theming system for future themes
+
 ## [1.3.0-beta.1] - 2026-12-19
 
-### Added
 - The Linux desktop app now prefers native Wayland when available. Set `FCP_FORCE_X11=1` to use X11 or XWayland.
 - Ability to browse Fallout Immersion Project (FIP) mods in the desktop installer and open their Workshop pages in a browser or the Steam client.
 

@@ -1,0 +1,4 @@
+<Styles xmlns="https://github.com/avaloniaui">
+  <FluentTheme />
+  <StyleInclude Source="/Styles/Styles.axaml" />
+</Styles>
