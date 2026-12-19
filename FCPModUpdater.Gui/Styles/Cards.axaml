@@ -3,13 +3,13 @@
 
   <!-- Selectable cards: the whole card toggles -->
   <Style Selector="ToggleButton.card">
-    <Setter Property="Background" Value="{StaticResource Panel}" />
+    <Setter Property="Background" Value="{DynamicResource Panel}" />
     <Setter Property="BorderBrush" Value="{StaticResource Line}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Padding" Value="16" />
     <Setter Property="Cursor" Value="Hand" />
-    <Setter Property="Foreground" Value="{StaticResource Text}" />
+    <Setter Property="Foreground" Value="{DynamicResource Text}" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="VerticalAlignment" Value="Stretch" />
     <Setter Property="Template">
@@ -35,11 +35,11 @@
     <Setter Property="BorderBrush" Value="{StaticResource LineHover}" />
   </Style>
   <Style Selector="ToggleButton.card:checked">
-    <Setter Property="Background" Value="{StaticResource AccentSurface}" />
-    <Setter Property="BorderBrush" Value="{StaticResource AccentBorder}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorder}" />
   </Style>
   <Style Selector="ToggleButton.card:focus-visible /template/ Border#bd">
-    <Setter Property="BoxShadow" Value="0 0 0 2 #8036E27F" />
+    <Setter Property="BoxShadow" Value="{DynamicResource FocusRing}" />
   </Style>
 
   <Style Selector="Border.tile">
@@ -53,11 +53,11 @@
     <Setter Property="Background" Value="{StaticResource Control}" />
   </Style>
   <Style Selector="Border.sourceBox.active">
-    <Setter Property="Background" Value="{StaticResource AccentSelected}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSelected}" />
   </Style>
 
   <Style Selector="Border.section">
-    <Setter Property="Background" Value="{StaticResource Panel}" />
+    <Setter Property="Background" Value="{DynamicResource Panel}" />
     <Setter Property="BorderBrush" Value="{StaticResource Line}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="10" />

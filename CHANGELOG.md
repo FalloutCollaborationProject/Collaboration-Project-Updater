@@ -7,6 +7,7 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 ## [Unreleased]
 
 ### Added
+- Added Vegas amber theme
 - Added Capital as the default desktop theme with a Fallout 3 wallpaper and frosted panels. Select Classic in Settings to restore the original solid dark theme.
 
 ### Fixed

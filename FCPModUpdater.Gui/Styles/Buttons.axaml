@@ -34,20 +34,20 @@
     <Setter Property="Cursor" Value="Arrow" />
   </Style>
   <Style Selector="Button:focus-visible /template/ Border#bd">
-    <Setter Property="BoxShadow" Value="0 0 0 2 #8036E27F" />
+    <Setter Property="BoxShadow" Value="{DynamicResource FocusRing}" />
   </Style>
 
   <!-- Filled accent: the one primary action per surface -->
   <Style Selector="Button.primary">
-    <Setter Property="Background" Value="{StaticResource Accent}" />
-    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
-    <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
+    <Setter Property="Background" Value="{DynamicResource Accent}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Padding" Value="18,9" />
   </Style>
   <Style Selector="Button.primary:pointerover">
-    <Setter Property="Background" Value="{StaticResource AccentHover}" />
-    <Setter Property="BorderBrush" Value="{StaticResource AccentHover}" />
+    <Setter Property="Background" Value="{DynamicResource AccentHover}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentHover}" />
   </Style>
 
   <!-- Bordered, transparent -->
@@ -58,7 +58,7 @@
   <Style Selector="Button.secondary">
     <Setter Property="Background" Value="{StaticResource Control}" />
     <Setter Property="BorderBrush" Value="{StaticResource LineStrong}" />
-    <Setter Property="Foreground" Value="{StaticResource Text}" />
+    <Setter Property="Foreground" Value="{DynamicResource Text}" />
   </Style>
   <Style Selector="Button.outline:pointerover, Button.secondary:pointerover, Button.ghost:pointerover">
     <Setter Property="Background" Value="{StaticResource GhostHover}" />
@@ -72,12 +72,12 @@
     <Setter Property="Padding" Value="6" />
   </Style>
   <Style Selector="Button.link">
-    <Setter Property="Foreground" Value="{StaticResource Accent}" />
+    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
     <Setter Property="Padding" Value="4,2" />
     <Setter Property="FontSize" Value="12" />
   </Style>
   <Style Selector="Button.link:pointerover">
-    <Setter Property="Foreground" Value="{StaticResource AccentHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentHover}" />
   </Style>
 
   <Style Selector="Button.dangerOutline">

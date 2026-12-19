@@ -16,7 +16,7 @@
           <Border Name="box" Width="16" Height="16" CornerRadius="3" VerticalAlignment="Center"
                   BorderThickness="1.5" BorderBrush="{StaticResource TextFaint}" Background="Transparent">
             <c:Icon Name="check" Data="{StaticResource IconCheck}" Size="12" Stroke="3.5"
-                    Foreground="{StaticResource OnAccent}" IsVisible="False"
+                    Foreground="{DynamicResource OnAccent}" IsVisible="False"
                     HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
           <ContentPresenter Name="cp" Grid.Column="1"
@@ -33,8 +33,8 @@
     <Setter Property="BorderBrush" Value="{StaticResource TextDim}" />
   </Style>
   <Style Selector="CheckBox:checked /template/ Border#box">
-    <Setter Property="Background" Value="{StaticResource Accent}" />
-    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    <Setter Property="Background" Value="{DynamicResource Accent}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
   </Style>
   <Style Selector="CheckBox:checked /template/ c|Icon#check">
     <Setter Property="IsVisible" Value="True" />
@@ -44,7 +44,7 @@
     <Setter Property="Cursor" Value="Arrow" />
   </Style>
   <Style Selector="CheckBox:focus-visible /template/ Border#box">
-    <Setter Property="BoxShadow" Value="0 0 0 2 #8036E27F" />
+    <Setter Property="BoxShadow" Value="{DynamicResource FocusRing}" />
   </Style>
 
   <!-- Large table checkbox -->
@@ -55,21 +55,21 @@
     <Setter Property="CornerRadius" Value="4" />
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="BorderBrush" Value="{StaticResource CheckBorder}" />
-    <Setter Property="Background" Value="{StaticResource Sidebar}" />
+    <Setter Property="Background" Value="{DynamicResource Sidebar}" />
   </Style>
   <Style Selector="CheckBox.big /template/ c|Icon#check">
     <Setter Property="Size" Value="14" />
     <Setter Property="Stroke" Value="3.2" />
   </Style>
   <Style Selector="CheckBox.big:pointerover /template/ Border#box">
-    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
   </Style>
   <Style Selector="CheckBox.big:checked /template/ Border#box">
-    <Setter Property="Background" Value="{StaticResource Accent}" />
-    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    <Setter Property="Background" Value="{DynamicResource Accent}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
   </Style>
   <Style Selector="CheckBox.big:focus-visible /template/ Border#box">
-    <Setter Property="BoxShadow" Value="0 0 0 2 #5BEA98" />
+    <Setter Property="BoxShadow" Value="{DynamicResource HoverRing}" />
   </Style>
 
   <!-- TextBox -->
@@ -80,17 +80,17 @@
     <Setter Property="FontSize" Value="13" />
     <Setter Property="MinHeight" Value="36" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="CaretBrush" Value="{StaticResource Text}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource Text}" />
   </Style>
   <Style Selector="TextBox.mono">
     <Setter Property="FontFamily" Value="{StaticResource Mono}" />
   </Style>
 
   <Style Selector="TextBox.field">
-    <Setter Property="Background" Value="{StaticResource Sidebar}" />
+    <Setter Property="Background" Value="{DynamicResource Sidebar}" />
   </Style>
   <Style Selector="TextBox.field /template/ Border#PART_BorderElement">
-    <Setter Property="Background" Value="{StaticResource Sidebar}" />
+    <Setter Property="Background" Value="{DynamicResource Sidebar}" />
   </Style>
 
   <!-- Switch: 40×22 track, 16px knob -->
@@ -109,15 +109,15 @@
     </Setter>
   </Style>
   <Style Selector="ToggleButton.switch:checked /template/ Border#track">
-    <Setter Property="Background" Value="{StaticResource Accent}" />
-    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    <Setter Property="Background" Value="{DynamicResource Accent}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
   </Style>
   <Style Selector="ToggleButton.switch:checked /template/ Ellipse#knob">
     <Setter Property="HorizontalAlignment" Value="Right" />
-    <Setter Property="Fill" Value="{StaticResource OnAccent}" />
+    <Setter Property="Fill" Value="{DynamicResource OnAccent}" />
   </Style>
   <Style Selector="ToggleButton.switch:focus-visible /template/ Border#track">
-    <Setter Property="BoxShadow" Value="0 0 0 2 #8036E27F" />
+    <Setter Property="BoxShadow" Value="{DynamicResource FocusRing}" />
   </Style>
 
   <!-- TextBox with no chrome, for fields that sit inside another surface -->

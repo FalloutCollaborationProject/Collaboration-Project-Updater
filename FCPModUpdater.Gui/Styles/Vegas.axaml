@@ -1,0 +1,6 @@
+<Styles xmlns="https://github.com/avaloniaui">
+  <Style Selector="Image.wallpaper">
+    <Setter Property="Source" Value="/Assets/vegas.webp" />
+  </Style>
+  <StyleInclude Source="/Styles/Frosted.axaml" />
+</Styles>

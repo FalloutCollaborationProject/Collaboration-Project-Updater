@@ -1,9 +1,9 @@
 <Styles xmlns="https://github.com/avaloniaui">
   <Style Selector="Border.frostSidebar">
-    <Setter Property="Background" Value="{StaticResource Sidebar}" />
+    <Setter Property="Background" Value="{DynamicResource Sidebar}" />
   </Style>
   <Style Selector="Border.frostDetails">
-    <Setter Property="Background" Value="{StaticResource Panel}" />
+    <Setter Property="Background" Value="{DynamicResource Panel}" />
   </Style>
   <Style Selector="ProgressBar.scan">
     <Setter Property="Background" Value="Transparent" />

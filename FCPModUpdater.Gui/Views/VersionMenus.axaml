@@ -18,7 +18,7 @@
       </Border>
       <Panel MinHeight="44">
         <ProgressBar IsIndeterminate="True" Height="2" MinHeight="2" VerticalAlignment="Top"
-                     Foreground="{StaticResource Accent}" Background="Transparent" IsVisible="{Binding IsLoading}" />
+                     Foreground="{DynamicResource Accent}" Background="Transparent" IsVisible="{Binding IsLoading}" />
         <TextBlock Classes="sub" FontSize="12" Margin="12,12" TextWrapping="Wrap" Text="{Binding EmptyText}"
                    IsVisible="{Binding EmptyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <ScrollViewer MaxHeight="280">
@@ -27,10 +27,10 @@
               <DataTemplate x:DataType="vm:MenuBranchViewModel">
                 <Button Classes="menuitem" Command="{Binding PickCommand}">
                   <Grid ColumnDefinitions="14,*,Auto,Auto" ColumnSpacing="10">
-                    <TextBlock Text="{Binding Mark}" Foreground="{StaticResource Accent}" FontWeight="Bold"
+                    <TextBlock Text="{Binding Mark}" Foreground="{DynamicResource Accent}" FontWeight="Bold"
                                VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Spacing="1">
-                      <TextBlock Classes="mono" FontSize="12.5" Foreground="{StaticResource Text}" Text="{Binding Display}"
+                      <TextBlock Classes="mono" FontSize="12.5" Foreground="{DynamicResource Text}" Text="{Binding Display}"
                                  TextTrimming="CharacterEllipsis" />
                       <StackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock FontSize="11" Foreground="{StaticResource TextDim}" Text="{Binding Age}" />
@@ -84,7 +84,7 @@
 
       <Panel MinHeight="44">
         <ProgressBar IsIndeterminate="True" Height="2" MinHeight="2" VerticalAlignment="Top"
-                     Foreground="{StaticResource Accent}" Background="Transparent" IsVisible="{Binding IsLoading}" />
+                     Foreground="{DynamicResource Accent}" Background="Transparent" IsVisible="{Binding IsLoading}" />
         <TextBlock Classes="sub" FontSize="12" Margin="12,12" Text="{Binding EmptyText}"
                    IsVisible="{Binding EmptyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <ScrollViewer MaxHeight="236">
@@ -97,12 +97,12 @@
                     <Panel Width="15" Height="15" VerticalAlignment="Center">
                       <Ellipse Width="15" Height="15" StrokeThickness="1.5"
                                Stroke="{Binding IsPicked, Converter={x:Static vm:PickBrushes.Ring}}" />
-                      <Ellipse Width="7" Height="7" Fill="{StaticResource Accent}" IsVisible="{Binding IsPicked}" />
+                      <Ellipse Width="7" Height="7" Fill="{DynamicResource Accent}" IsVisible="{Binding IsPicked}" />
                     </Panel>
-                    <TextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{StaticResource Accent}"
+                    <TextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{DynamicResource Accent}"
                                Text="{Binding Hash}" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="2" Spacing="1">
-                      <TextBlock FontSize="12.5" Foreground="{StaticResource Text}" Text="{Binding Message}"
+                      <TextBlock FontSize="12.5" Foreground="{DynamicResource Text}" Text="{Binding Message}"
                                  TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Message}" />
                       <TextBlock FontSize="11" Foreground="{StaticResource TextDim}" Text="{Binding Meta}" />
                     </StackPanel>

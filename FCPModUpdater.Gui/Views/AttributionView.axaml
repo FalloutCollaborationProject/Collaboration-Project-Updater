@@ -18,7 +18,7 @@
     <ControlTemplate x:Key="CreditTable" TargetType="ItemsControl">
       <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
         <StackPanel>
-          <Border Background="{StaticResource Sidebar}" Padding="14,9">
+          <Border Background="{DynamicResource Sidebar}" Padding="14,9">
             <Grid ColumnDefinitions="4*,3*,4*" ColumnSpacing="16">
               <TextBlock Classes="eyebrow" Text="NAME" />
               <TextBlock Grid.Column="1" Classes="eyebrow" Text="ROLE" />
@@ -75,6 +75,35 @@
           <ItemsControl Template="{StaticResource CreditTable}" ItemsSource="{Binding ProjectTeam}"
                         ItemTemplate="{StaticResource ContributorRow}" />
           <Button Classes="link" Content="View project on GitHub ↗" Command="{Binding OpenProjectCommand}" />
+        </StackPanel>
+      </Border>
+      <Border Classes="section">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="h2" Text="Background artwork" />
+          <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+            <StackPanel>
+              <Border Background="{DynamicResource Sidebar}" Padding="14,9">
+                <Grid ColumnDefinitions="3*,4*,4*" ColumnSpacing="16">
+                  <TextBlock Classes="eyebrow" Text="THEME" />
+                  <TextBlock Grid.Column="1" Classes="eyebrow" Text="GAME" />
+                  <TextBlock Grid.Column="2" Classes="eyebrow" Text="PUBLISHER" />
+                </Grid>
+              </Border>
+              <ItemsControl ItemsSource="{Binding Backgrounds}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:BackgroundCredit">
+                    <Border Classes="creditRow">
+                      <Grid ColumnDefinitions="3*,4*,4*" ColumnSpacing="16">
+                        <TextBlock Classes="strong" Text="{Binding Theme}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Game}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="2" Text="{Binding Publisher}" TextWrapping="Wrap" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
         </StackPanel>
       </Border>
       <Border Classes="section">

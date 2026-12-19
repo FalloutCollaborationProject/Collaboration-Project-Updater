@@ -12,9 +12,9 @@
     <Setter Property="BorderBrush" Value="{StaticResource LineHover}" />
   </Style>
   <Style Selector="Button.chip.active">
-    <Setter Property="Background" Value="{StaticResource AccentSurface}" />
-    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
-    <Setter Property="Foreground" Value="{StaticResource AccentHover}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentHover}" />
   </Style>
 
   <!-- Underlined tabs -->
@@ -30,7 +30,7 @@
   </Style>
   <Style Selector="Button.tab.active">
     <Setter Property="Foreground" Value="{StaticResource TextStrong}" />
-    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
   </Style>
 
   <!-- Segmented control -->
@@ -66,13 +66,13 @@
     <Setter Property="Background" Value="{StaticResource Control}" />
   </Style>
   <Style Selector="Button.seg.active">
-    <Setter Property="Background" Value="{StaticResource AccentSurface}" />
-    <Setter Property="Foreground" Value="{StaticResource AccentHover}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentHover}" />
   </Style>
   <Style Selector="Border.segUnderline">
     <Setter Property="Height" Value="2" />
     <Setter Property="VerticalAlignment" Value="Bottom" />
-    <Setter Property="Background" Value="{StaticResource Accent}" />
+    <Setter Property="Background" Value="{DynamicResource Accent}" />
     <Setter Property="IsHitTestVisible" Value="False" />
   </Style>
 

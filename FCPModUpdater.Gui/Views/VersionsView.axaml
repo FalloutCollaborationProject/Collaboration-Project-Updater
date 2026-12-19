@@ -67,7 +67,7 @@
           </StackPanel>
         </Border>
 
-        <Border DockPanel.Dock="Bottom" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}"
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource Panel}" BorderBrush="{StaticResource Line}"
                 BorderThickness="0,1,0,0" Padding="24,14">
           <Grid ColumnDefinitions="*,Auto,Auto">
             <Panel VerticalAlignment="Center">
@@ -98,7 +98,7 @@
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="12,11">
                   <Panel Width="16" Height="16" VerticalAlignment="Center">
                     <Ellipse Classes="radioRing" Stroke="{StaticResource TextFaint}" StrokeThickness="1.5" />
-                    <Ellipse Classes="radioDot" Width="8" Height="8" Fill="{StaticResource Accent}" />
+                    <Ellipse Classes="radioDot" Width="8" Height="8" Fill="{DynamicResource Accent}" />
                   </Panel>
                   <TextBlock Grid.Column="1" Classes="mono" FontSize="13" Text="{Binding Display}" Margin="12,0"
                              VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -119,9 +119,9 @@
                 <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" Margin="12,10">
                   <Panel Width="16" Height="16" VerticalAlignment="Center">
                     <Ellipse Classes="radioRing" Stroke="{StaticResource TextFaint}" StrokeThickness="1.5" />
-                    <Ellipse Classes="radioDot" Width="8" Height="8" Fill="{StaticResource Accent}" />
+                    <Ellipse Classes="radioDot" Width="8" Height="8" Fill="{DynamicResource Accent}" />
                   </Panel>
-                  <TextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{StaticResource Accent}"
+                  <TextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{DynamicResource Accent}"
                              Text="{Binding Hash}" Margin="12,0" VerticalAlignment="Center" />
                   <TextBlock Grid.Column="2" Classes="meta" Text="{Binding Date}" VerticalAlignment="Center" />
                   <TextBlock Grid.Column="3" FontSize="13" Text="{Binding Message}" Margin="12,0"

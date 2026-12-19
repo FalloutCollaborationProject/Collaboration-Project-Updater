@@ -84,7 +84,7 @@
                     Command="{Binding CreateTokenCommand}" />
           </WrapPanel>
 
-          <Border Background="{StaticResource Sidebar}" BorderBrush="{StaticResource Line}" BorderThickness="1"
+          <Border Background="{DynamicResource Sidebar}" BorderBrush="{StaticResource Line}" BorderThickness="1"
                   CornerRadius="8" Padding="14,12">
             <StackPanel Spacing="8">
               <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSoft}"

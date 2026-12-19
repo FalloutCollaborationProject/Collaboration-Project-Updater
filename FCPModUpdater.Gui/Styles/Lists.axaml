@@ -16,7 +16,7 @@
       <ControlTemplate>
         <Panel>
           <Border Name="bg" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" />
-          <Border Name="bar" Width="3" HorizontalAlignment="Left" Background="{StaticResource Accent}" IsVisible="False" />
+          <Border Name="bar" Width="3" HorizontalAlignment="Left" Background="{DynamicResource Accent}" IsVisible="False" />
           <ContentPresenter Name="cp"
                             Content="{TemplateBinding Content}"
                             ContentTemplate="{TemplateBinding ContentTemplate}"
@@ -32,7 +32,7 @@
 
   <!-- Rows that show selection as a tinted row with an accent edge -->
   <Style Selector="ListBox.rows ListBoxItem:selected /template/ Border#bg">
-    <Setter Property="Background" Value="{StaticResource AccentSelected}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSelected}" />
   </Style>
   <Style Selector="ListBox.rows ListBoxItem:selected /template/ Border#bar">
     <Setter Property="IsVisible" Value="True" />
@@ -57,7 +57,7 @@
     <Setter Property="IsVisible" Value="True" />
   </Style>
   <Style Selector="ListBoxItem:selected Ellipse.radioRing">
-    <Setter Property="Stroke" Value="{StaticResource Accent}" />
+    <Setter Property="Stroke" Value="{DynamicResource Accent}" />
   </Style>
 
   <!-- Read-only log: no hover or selection chrome -->
@@ -94,7 +94,7 @@
     <Setter Property="Background" Value="{StaticResource Hover}" />
   </Style>
   <Style Selector="Button.groupHeader.row">
-    <Setter Property="Background" Value="{StaticResource Sidebar}" />
+    <Setter Property="Background" Value="{DynamicResource Sidebar}" />
     <Setter Property="CornerRadius" Value="0" />
     <Setter Property="Padding" Value="20,8" />
   </Style>

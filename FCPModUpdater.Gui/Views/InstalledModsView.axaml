@@ -28,34 +28,34 @@
   <Grid RowDefinitions="Auto,Auto,*,Auto">
 
     <!-- App update banner -->
-    <Border Grid.Row="0" Background="{StaticResource AccentSurface}" BorderBrush="{StaticResource BannerBorder}"
+    <Border Grid.Row="0" Background="{DynamicResource AccentSurface}" BorderBrush="{DynamicResource BannerBorder}"
             BorderThickness="0,0,0,1" Padding="24,8" IsVisible="{Binding Updates.ShowBanner}">
       <ContentControl Content="{Binding Updates}">
        <ContentControl.ContentTemplate>
         <DataTemplate x:DataType="vm:UpdatesViewModel">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-        <c:Icon Data="{StaticResource IconDownload}" Size="16" Foreground="{StaticResource Accent}"
+        <c:Icon Data="{StaticResource IconDownload}" Size="16" Foreground="{DynamicResource Accent}"
                 VerticalAlignment="Center" />
         <WrapPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
-          <TextBlock FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentHover}"
+          <TextBlock FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentHover}"
                      Text="{Binding BannerTitle}" VerticalAlignment="Center" TextWrapping="Wrap" />
-          <TextBlock FontSize="13" Foreground="{StaticResource BannerMuted}" Margin="6,0,0,0"
+          <TextBlock FontSize="13" Foreground="{DynamicResource BannerMuted}" Margin="6,0,0,0"
                      Text="{Binding BannerCurrent}" VerticalAlignment="Center" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" IsVisible="{Binding HasBannerCommand}">
-            <TextBlock FontSize="13" Foreground="{StaticResource BannerText}" Margin="6,0"
+            <TextBlock FontSize="13" Foreground="{DynamicResource BannerText}" Margin="6,0"
                        Text="— close the app and run" VerticalAlignment="Center" />
-            <Border Background="{StaticResource BannerCode}" CornerRadius="4" Padding="6,1">
-              <SelectableTextBlock Classes="mono" FontSize="13" Foreground="{StaticResource BannerText}"
+            <Border Background="{DynamicResource BannerCode}" CornerRadius="4" Padding="6,1">
+              <SelectableTextBlock Classes="mono" FontSize="13" Foreground="{DynamicResource BannerText}"
                                    Text="{Binding BannerCommand}" />
             </Border>
           </StackPanel>
-          <TextBlock FontSize="13" Foreground="{StaticResource BannerText}" Margin="6,0"
+          <TextBlock FontSize="13" Foreground="{DynamicResource BannerText}" Margin="6,0"
                      Text="— download the new AppImage once; it then updates itself" VerticalAlignment="Center"
                      IsVisible="{Binding ShowAppImageHint}" />
           <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0,0,0" IsVisible="{Binding IsUpdating}">
             <c:Meter Width="120" Height="6" Value="{Binding UpdateProgress}" Track="{StaticResource Line}"
-                     Fill="{StaticResource Accent}" VerticalAlignment="Center" />
-            <TextBlock FontSize="13" Foreground="{StaticResource BannerText}" Text="{Binding UpdateProgressLabel}"
+                     Fill="{DynamicResource Accent}" VerticalAlignment="Center" />
+            <TextBlock FontSize="13" Foreground="{DynamicResource BannerText}" Text="{Binding UpdateProgressLabel}"
                        VerticalAlignment="Center" />
           </StackPanel>
           <TextBlock FontSize="13" Foreground="{StaticResource Danger}" Margin="12,0,0,0" TextWrapping="Wrap"
@@ -71,7 +71,7 @@
                   ToolTip.Tip="Release notes and update options" Command="{Binding ShowDetailsCommand}" />
         </StackPanel>
         <Button Grid.Column="3" Classes="ghost icon" Padding="4" Margin="8,0,0,0"
-                Foreground="{StaticResource BannerMuted}" Command="{Binding DismissBannerCommand}"
+                Foreground="{DynamicResource BannerMuted}" Command="{Binding DismissBannerCommand}"
                 ToolTip.Tip="Dismiss" AutomationProperties.Name="Dismiss update notice">
           <c:Icon Data="{StaticResource IconClose}" Size="16" />
         </Button>
@@ -119,7 +119,7 @@
     <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
       <DockPanel>
         <!-- Segmented filter bar, flush into the search field -->
-        <Border DockPanel.Dock="Top" Height="42" Background="{StaticResource Sidebar}"
+        <Border DockPanel.Dock="Top" Height="42" Background="{DynamicResource Sidebar}"
                 BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,1">
           <Grid ColumnDefinitions="5*,Auto,1.6*" MinWidth="0">
             <ItemsControl ItemsSource="{Binding Chips}">
@@ -393,7 +393,7 @@
                             <StackPanel Spacing="2">
                               <TextBlock FontSize="13" Text="{Binding Message}" TextWrapping="Wrap" />
                               <TextBlock FontSize="11" Foreground="{StaticResource TextDim}" TextWrapping="Wrap">
-                                <Run FontFamily="{StaticResource Mono}" Foreground="{StaticResource Accent}"
+                                <Run FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Accent}"
                                      Text="{Binding Hash}" /><Run Text="{Binding Meta}" />
                               </TextBlock>
                             </StackPanel>
@@ -427,7 +427,7 @@
     </Grid>
 
     <!-- Output dock -->
-    <Border Grid.Row="3" Background="{StaticResource Sidebar}" BorderBrush="{StaticResource Line}"
+    <Border Grid.Row="3" Background="{DynamicResource Sidebar}" BorderBrush="{StaticResource Line}"
             BorderThickness="0,1,0,0">
       <StackPanel>
         <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" Height="36" Margin="16,0,12,0">

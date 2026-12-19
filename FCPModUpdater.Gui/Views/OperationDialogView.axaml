@@ -62,23 +62,23 @@
                 <Setter Property="Foreground" Value="{StaticResource TextSoft}" />
               </Style>
               <Style Selector="Border.step.past Border.stepNumber">
-                <Setter Property="Background" Value="{StaticResource AccentSurface}" />
+                <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
               </Style>
               <Style Selector="Border.step.past Border.stepNumber TextBlock">
                 <Setter Property="Foreground" Value="{StaticResource Ok}" />
               </Style>
               <Style Selector="Border.step.active">
-                <Setter Property="Background" Value="{StaticResource AccentSurface}" />
+                <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
               </Style>
               <Style Selector="Border.step.active TextBlock.stepLabel">
-                <Setter Property="Foreground" Value="{StaticResource AccentHover}" />
+                <Setter Property="Foreground" Value="{DynamicResource AccentHover}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
               </Style>
               <Style Selector="Border.step.active Border.stepNumber">
-                <Setter Property="Background" Value="{StaticResource Accent}" />
+                <Setter Property="Background" Value="{DynamicResource Accent}" />
               </Style>
               <Style Selector="Border.step.active Border.stepNumber TextBlock">
-                <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
+                <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
               </Style>
             </ItemsControl.Styles>
           </ItemsControl>
@@ -143,7 +143,7 @@
                             <ItemsControl.ItemTemplate>
                               <DataTemplate x:DataType="vm:CommitViewModel">
                                 <Grid ColumnDefinitions="Auto,*,Auto">
-                                  <TextBlock Classes="mono" FontSize="12" Foreground="{StaticResource Accent}"
+                                  <TextBlock Classes="mono" FontSize="12" Foreground="{DynamicResource Accent}"
                                              Text="{Binding Hash}" VerticalAlignment="Center" />
                                   <TextBlock Grid.Column="1" FontSize="13" Text="{Binding Message}" Margin="10,0"
                                              TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
@@ -173,7 +173,7 @@
                          Text="{Binding DoneLabel}" />
             </Grid>
             <c:Meter Height="8" Value="{Binding OverallPercent}" Track="{StaticResource Line}"
-                     Fill="{StaticResource Accent}" />
+                     Fill="{DynamicResource Accent}" />
           </StackPanel>
 
           <Border DockPanel.Dock="Bottom" Height="180" Background="{StaticResource Sunken}"
@@ -223,17 +223,17 @@
             <Border Classes="note" Classes.ok="{Binding AllSucceeded}">
               <Border.Styles>
                 <Style Selector="Border.note.ok">
-                  <Setter Property="Background" Value="{StaticResource AccentSurface}" />
-                  <Setter Property="BorderBrush" Value="{StaticResource BannerBorder}" />
+                  <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+                  <Setter Property="BorderBrush" Value="{DynamicResource BannerBorder}" />
                 </Style>
                 <Style Selector="Border.note.ok TextBlock">
-                  <Setter Property="Foreground" Value="{StaticResource BannerText}" />
+                  <Setter Property="Foreground" Value="{DynamicResource BannerText}" />
                 </Style>
               </Border.Styles>
               <StackPanel Orientation="Horizontal" Spacing="10">
                 <c:Icon Data="{StaticResource IconWarning}" Foreground="{StaticResource Warn}"
                         IsVisible="{Binding !AllSucceeded}" />
-                <c:Icon Data="{StaticResource IconCheck}" Foreground="{StaticResource Accent}"
+                <c:Icon Data="{StaticResource IconCheck}" Foreground="{DynamicResource Accent}"
                         IsVisible="{Binding AllSucceeded}" />
                 <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" />
               </StackPanel>

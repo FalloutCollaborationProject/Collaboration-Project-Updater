@@ -3,10 +3,18 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace FCPModUpdater.Gui.ViewModels;
 
+public sealed record BackgroundCredit(string Theme, string Game, string Publisher);
+
 public sealed record Contributor(string Name, string Role, string Contribution);
 
 public sealed partial class AttributionViewModel(Action<string> openUrl)
 {
+    public IReadOnlyList<BackgroundCredit> Backgrounds { get; } =
+    [
+        new("Capital", "Fallout 3", "Bethesda Softworks"),
+        new("Vegas", "Fallout: New Vegas", "Bethesda Softworks")
+    ];
+
     public IReadOnlyList<Contributor> UpdaterTeam { get; } =
     [
         new("Canon (Canonov)", "Updater developer", "Desktop app and CLI")

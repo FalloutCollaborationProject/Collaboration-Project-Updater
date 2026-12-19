@@ -8,18 +8,32 @@ namespace FCPModUpdater.Gui.Services;
 /// </summary>
 public static class Palette
 {
+    // Existing log lines and view models retain these brush instances across theme changes.
+    internal static void ApplyTheme(Avalonia.Controls.IResourceDictionary resources)
+    {
+        Color Resolve(string key) =>
+            resources.TryGetResource(key, null, out var value) && value is ISolidColorBrush brush
+                ? brush.Color
+                : throw new InvalidOperationException($"Missing theme brush {key}");
+
+        Text.Color = Resolve(nameof(Text));
+        Accent.Color = Resolve(nameof(Accent));
+        AccentHover.Color = Resolve(nameof(AccentHover));
+        AccentSurface.Color = Resolve(nameof(AccentSurface));
+    }
+
     public static readonly IBrush Transparent = Brushes.Transparent;
 
     public static readonly IBrush TextStrong = Brush.Parse("#FCFCFC");
-    public static readonly IBrush Text = Brush.Parse("#EFF0F1");
+    public static readonly SolidColorBrush Text = SolidColorBrush.Parse("#EFF0F1");
     public static readonly IBrush TextSoft = Brush.Parse("#D1D5D9");
     public static readonly IBrush TextMuted = Brush.Parse("#BDC3C7");
     public static readonly IBrush TextDim = Brush.Parse("#A1A9B1");
     public static readonly IBrush TextFaint = Brush.Parse("#7F8C8D");
 
-    public static readonly IBrush Accent = Brush.Parse("#36E27F");
-    public static readonly IBrush AccentHover = Brush.Parse("#5BEA98");
-    public static readonly IBrush AccentSurface = Brush.Parse("#1B3326");
+    public static readonly SolidColorBrush Accent = SolidColorBrush.Parse("#36E27F");
+    public static readonly SolidColorBrush AccentHover = SolidColorBrush.Parse("#5BEA98");
+    public static readonly SolidColorBrush AccentSurface = SolidColorBrush.Parse("#1B3326");
 
     public static readonly IBrush Ok = Brush.Parse("#7FD49A");
     public static readonly IBrush OkSurface = Brush.Parse("#16291D");

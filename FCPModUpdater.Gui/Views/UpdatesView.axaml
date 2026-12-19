@@ -47,7 +47,7 @@
 
           <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsUpdating}">
             <c:Meter Width="240" Height="6" Value="{Binding UpdateProgress}" Track="{StaticResource Line}"
-                     Fill="{StaticResource Accent}" VerticalAlignment="Center" />
+                     Fill="{DynamicResource Accent}" VerticalAlignment="Center" />
             <TextBlock FontSize="12" Text="{Binding UpdateProgressLabel}" VerticalAlignment="Center" />
           </StackPanel>
 

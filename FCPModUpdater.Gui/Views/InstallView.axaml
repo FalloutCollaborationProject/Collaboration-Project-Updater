@@ -31,7 +31,7 @@
   <DockPanel>
 
     <!-- Action bar -->
-    <Border IsVisible="{Binding !IsFip}" DockPanel.Dock="Bottom" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}"
+    <Border IsVisible="{Binding !IsFip}" DockPanel.Dock="Bottom" Background="{DynamicResource Panel}" BorderBrush="{StaticResource Line}"
             BorderThickness="0,1,0,0" Padding="24,14">
       <Grid ColumnDefinitions="*,Auto,Auto">
         <TextBlock FontSize="13" Foreground="{StaticResource TextSoft}" VerticalAlignment="Center">
@@ -120,7 +120,7 @@
                       <WrapPanel>
                         <TextBlock Classes="strong" Text="{Binding Name}" Margin="0,0,8,0"
                                    VerticalAlignment="Center" />
-                        <Border Classes="pill" Padding="8,2" Margin="0,0,8,0" Background="{StaticResource Accent}"
+                        <Border Classes="pill" Padding="8,2" Margin="0,0,8,0" Background="{DynamicResource Accent}"
                                 IsVisible="{Binding IsNew}">
                           <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Sunken}"
                                      Text="New" />
@@ -185,7 +185,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:WorkshopModule">
-                    <Border Background="{StaticResource Panel}" CornerRadius="6" Padding="10">
+                    <Border Background="{DynamicResource Panel}" CornerRadius="6" Padding="10">
                       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <StackPanel Spacing="2" VerticalAlignment="Center">
                           <TextBlock Classes="strong" Text="{Binding Name}" TextWrapping="Wrap" />

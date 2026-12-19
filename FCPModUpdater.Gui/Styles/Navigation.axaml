@@ -31,12 +31,12 @@
     <Setter Property="Background" Value="{StaticResource Hover}" />
   </Style>
   <Style Selector="Button.nav.active">
-    <Setter Property="Background" Value="{StaticResource AccentSurface}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
     <Setter Property="Foreground" Value="{StaticResource TextStrong}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <Style Selector="Button.nav.active c|Icon.navicon">
-    <Setter Property="Foreground" Value="{StaticResource Accent}" />
+    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
   </Style>
 
 </Styles>

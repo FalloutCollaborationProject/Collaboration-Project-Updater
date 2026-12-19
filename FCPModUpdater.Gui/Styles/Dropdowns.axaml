@@ -19,7 +19,7 @@
   </Style>
   <Style Selector="Button.cell.open">
     <Setter Property="Background" Value="{StaticResource GhostHover}" />
-    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
   </Style>
   <Style Selector="Button.menuitem">
     <Setter Property="CornerRadius" Value="4" />
@@ -34,7 +34,7 @@
     <Setter Property="Background" Value="{StaticResource GhostHover}" />
   </Style>
   <Style Selector="Button.menuitem.picked">
-    <Setter Property="Background" Value="{StaticResource AccentSelected}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSelected}" />
   </Style>
   <Style Selector="FlyoutPresenter.popover">
     <Setter Property="Background" Value="{StaticResource Popover}" />
@@ -64,7 +64,7 @@
   </Style>
   <Style Selector="ComboBox.category:pointerover /template/ Border#Background">
     <Setter Property="Background" Value="{StaticResource Control}" />
-    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
   </Style>
 
 </Styles>

@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="Accent" Color="#FFB642" />
+  <SolidColorBrush x:Key="AccentHover" Color="#FFCC70" />
+  <SolidColorBrush x:Key="OnAccent" Color="#211507" />
+  <SolidColorBrush x:Key="AccentSurface" Color="#36312A" />
+  <SolidColorBrush x:Key="AccentSelected" Color="#41392E" />
+  <SolidColorBrush x:Key="AccentBorder" Color="#A66D25" />
+  <SolidColorBrush x:Key="Text" Color="#F6F4EF" />
+  <SolidColorBrush x:Key="Sidebar" Color="#1D1E20" />
+  <SolidColorBrush x:Key="Panel" Color="#2E3033" />
+  <SolidColorBrush x:Key="BannerBorder" Color="#A66D25" />
+  <SolidColorBrush x:Key="BannerText" Color="#F6F4EF" />
+  <SolidColorBrush x:Key="BannerMuted" Color="#E7C493" />
+  <SolidColorBrush x:Key="BannerCode" Color="#493317" />
+  <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#FFB642" />
+  <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#A66D25" />
+  <SolidColorBrush x:Key="FrostSidebar" Color="#DA1B1E21" />
+  <SolidColorBrush x:Key="FrostHeader" Color="#CC27282B" />
+  <SolidColorBrush x:Key="FrostPanel" Color="#A82C2926" />
+  <SolidColorBrush x:Key="FrostDetails" Color="#EB1B1E21" />
+  <BoxShadows x:Key="FocusRing">0 0 0 2 #80FFB642</BoxShadows>
+  <BoxShadows x:Key="HoverRing">0 0 0 2 #FFCC70</BoxShadows>
+</ResourceDictionary>
