@@ -4,6 +4,8 @@
              xmlns:c="using:FCPModUpdater.Gui.Controls"
              x:Class="FCPModUpdater.Gui.Views.VersionsView"
              x:DataType="vm:VersionsViewModel">
+  <Panel>
+    <Border Classes="frostPanel" IsHitTestVisible="False" />
   <Grid ColumnDefinitions="300,*">
 
     <!-- Git mod list -->
@@ -147,4 +149,5 @@
       </DockPanel>
     </Panel>
   </Grid>
+  </Panel>
 </UserControl>

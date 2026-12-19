@@ -54,6 +54,8 @@
       </StackPanel>
     </DataTemplate>
   </UserControl.Resources>
+  <Panel>
+    <Border Classes="frostPanel" IsHitTestVisible="False" />
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="32,24,32,40" Spacing="20">
       <StackPanel Spacing="4">
@@ -86,4 +88,5 @@
       </Border>
     </StackPanel>
   </ScrollViewer>
+  </Panel>
 </UserControl>

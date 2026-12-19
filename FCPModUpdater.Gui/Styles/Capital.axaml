@@ -1,0 +1,42 @@
+<Styles xmlns="https://github.com/avaloniaui">
+  <Style Selector="Image.wallpaper">
+    <Setter Property="Source" Value="/Assets/wasteland.webp" />
+  </Style>
+  <Style Selector="Border.wallpaperShade">
+    <Setter Property="Background" Value="#66000000" />
+  </Style>
+  <Style Selector="ProgressBar.scan">
+    <Setter Property="Background" Value="{StaticResource Sidebar}" />
+  </Style>
+  <Style Selector="Border.folderPrompt">
+    <Setter Property="Padding" Value="24" />
+    <Setter Property="CornerRadius" Value="10" />
+  </Style>
+  <Style Selector="Border.frostSidebar">
+    <Setter Property="Background" Value="#B81B1E20" />
+    <Setter Property="BackdropEffect">
+      <BlurEffect Radius="24" />
+    </Setter>
+  </Style>
+  <Style Selector="Border.frostHeader, Border.frostTop">
+    <Setter Property="Background" Value="#CC24272B" />
+    <Setter Property="BackdropEffect">
+      <BlurEffect Radius="30" />
+    </Setter>
+  </Style>
+  <Style Selector="Border.frostPanel">
+    <Setter Property="Background" Value="#AD292C30" />
+    <Setter Property="BackdropEffect">
+      <BlurEffect Radius="18" />
+    </Setter>
+  </Style>
+  <!-- Compensate for the brighter sky behind the title and details. -->
+  <Style Selector="Border.frostTop, Border.frostDetails">
+    <Setter Property="Background" Value="#EB1B1E20" />
+  </Style>
+  <Style Selector="Border.frostDetails">
+    <Setter Property="BackdropEffect">
+      <BlurEffect Radius="20" />
+    </Setter>
+  </Style>
+</Styles>

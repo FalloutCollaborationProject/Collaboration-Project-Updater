@@ -4,6 +4,8 @@
              xmlns:c="using:FCPModUpdater.Gui.Controls"
              x:Class="FCPModUpdater.Gui.Views.UpdatesView"
              x:DataType="vm:UpdatesViewModel">
+  <Panel>
+    <Border Classes="frostPanel" IsHitTestVisible="False" />
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="32,24,32,40" Spacing="20">
       <StackPanel Spacing="4">
@@ -98,4 +100,5 @@
       </Border>
     </StackPanel>
   </ScrollViewer>
+  </Panel>
 </UserControl>

@@ -26,6 +26,8 @@
       </StackPanel>
     </DataTemplate>
   </UserControl.Resources>
+  <Panel>
+    <Border Classes="frostPanel" IsHitTestVisible="False" />
   <DockPanel>
 
     <!-- Action bar -->
@@ -270,4 +272,5 @@
                  HorizontalAlignment="Center" VerticalAlignment="Center" />
     </Panel>
   </DockPanel>
+  </Panel>
 </UserControl>

@@ -82,6 +82,7 @@
     </Border>
 
     <!-- Header -->
+    <Border Grid.Row="1" Classes="frostTop" IsHitTestVisible="False" />
     <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto,Auto" Margin="24,18,24,14">
       <StackPanel Spacing="4">
         <TextBlock Classes="h1" Text="Installed mods" />
@@ -166,6 +167,7 @@
               <Setter Property="Margin" Value="8,0" />
             </Style>
           </Grid.Styles>
+          <Border Grid.ColumnSpan="6" Classes="frostHeader" IsHitTestVisible="False" />
           <CheckBox Classes="big" Margin="20,0,0,0" IsChecked="{Binding AllChecked}" IsEnabled="{Binding HasUpdateable}"
                     VerticalAlignment="Center" AutomationProperties.Name="Select all mods with updates"
                     ToolTip.Tip="Select all mods with updates" />
@@ -176,6 +178,7 @@
         </Grid>
 
         <Panel>
+          <Border Classes="frostPanel" IsHitTestVisible="False" />
           <ListBox Name="Table" Classes="rows" ItemsSource="{Binding TableItems}"
                    SelectedItem="{Binding SelectedTableItem}" SelectionMode="Multiple"
                    SelectionChanged="OnTableSelectionChanged">
@@ -301,7 +304,7 @@
       </DockPanel>
 
         <!-- Detail pane -->
-        <Border Grid.Column="1" Width="320" IsVisible="{Binding Shell.ShowDetails}" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}"
+        <Border Grid.Column="1" Width="320" IsVisible="{Binding Shell.ShowDetails}" Classes="frostDetails" BorderBrush="{StaticResource Line}"
                 BorderThickness="1,1,0,0" Padding="20,18,0,18">
           <Panel>
             <TextBlock Classes="sub" Text="Select a mod to see its details." IsVisible="{Binding !HasSelection}" />

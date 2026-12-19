@@ -7,7 +7,10 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 ## [Unreleased]
 
 ### Added
-- Added desktop theming system for future themes
+- Added Capital as the default desktop theme with a Fallout 3 wallpaper and frosted panels. Select Classic in Settings to restore the original solid dark theme.
+
+### Fixed
+- Fixed a crash when leaving Installed Mods while Git output was arriving.
 
 ## [1.3.0-beta.1] - 2026-12-19
 

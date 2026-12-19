@@ -13,11 +13,13 @@
         FontFamily="{StaticResource Sans}"
         FontSize="14">
   <Panel>
+    <Image Classes="wallpaper" Stretch="UniformToFill" IsHitTestVisible="False" />
+    <Border Classes="wallpaperShade" IsHitTestVisible="False" />
     <Grid ColumnDefinitions="Auto,*">
 
       <!-- Sidebar -->
-      <Border Background="{StaticResource Sidebar}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0"
-              Classes="sidebar" Classes.compact="{Binding IsNavigationCollapsed}">
+      <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0"
+              Classes="sidebar frostSidebar" Classes.compact="{Binding IsNavigationCollapsed}">
         <DockPanel>
           <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="0" Margin="0,0,0,14">
             <Image Source="/Assets/collab_logo.png" Width="30" Height="30" Margin="0,0,8,0"
@@ -154,7 +156,7 @@
       <!-- Page -->
       <DockPanel Grid.Column="1">
         <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="2" MinHeight="2" CornerRadius="0"
-                     Foreground="{StaticResource Accent}" Background="Transparent"
+                     Foreground="{StaticResource Accent}" Classes="scan"
                      IsVisible="{Binding IsScanning}" />
         <Border DockPanel.Dock="Top" Classes="note" Margin="24,16,24,0" CornerRadius="5"
                 IsVisible="{Binding ScanError, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -171,14 +173,16 @@
           <ContentControl Content="{Binding CurrentPage}" IsVisible="{Binding ShowPage}" />
 
           <!-- No Mods folder found -->
-          <StackPanel IsVisible="{Binding ShowChooseFolder}" Spacing="12" MaxWidth="460"
+          <Border Classes="frostPanel folderPrompt" IsVisible="{Binding ShowChooseFolder}"
                       HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Spacing="12" MaxWidth="460">
             <TextBlock Classes="h1" Text="Choose your RimWorld Mods folder" TextWrapping="Wrap" />
             <TextBlock Classes="sub" TextWrapping="Wrap" LineHeight="20"
                        Text="{Binding NoModsFolderText}" />
             <Button Classes="primary" HorizontalAlignment="Left" Margin="0,8,0,0"
                     Content="Choose Mods folder…" Command="{Binding ChangeFolderCommand}" />
-          </StackPanel>
+            </StackPanel>
+          </Border>
 
         </Panel>
       </DockPanel>

@@ -1,4 +1,11 @@
 <Styles xmlns="https://github.com/avaloniaui">
-  <FluentTheme />
-  <StyleInclude Source="/Styles/Styles.axaml" />
+  <Style Selector="Border.frostSidebar">
+    <Setter Property="Background" Value="{StaticResource Sidebar}" />
+  </Style>
+  <Style Selector="Border.frostDetails">
+    <Setter Property="Background" Value="{StaticResource Panel}" />
+  </Style>
+  <Style Selector="ProgressBar.scan">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
 </Styles>

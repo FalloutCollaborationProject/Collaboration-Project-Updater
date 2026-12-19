@@ -125,7 +125,7 @@ public partial class InstalledModsView : UserControl
 
         Dispatcher.UIThread.Post(() =>
         {
-            var count = _viewModel.VisibleLines.Count;
+            var count = _viewModel?.VisibleLines.Count ?? 0;
             if (count > 0)
                 LogList.ScrollIntoView(count - 1);
         }, DispatcherPriority.Background);

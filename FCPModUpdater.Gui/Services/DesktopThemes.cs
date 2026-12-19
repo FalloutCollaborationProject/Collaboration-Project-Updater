@@ -6,9 +6,9 @@ namespace FCPModUpdater.Gui.Services;
 
 internal static class DesktopThemes
 {
-    public static IReadOnlyList<string> Names { get; } = ["Classic"];
+    public static IReadOnlyList<string> Names { get; } = ["Capital", "Classic"];
 
-    public static string Resolve(string? name) => name != null && Names.Contains(name) ? name : "Classic";
+    public static string Resolve(string? name) => name != null && Names.Contains(name) ? name : Names[0];
 
     public static void Attach(Application app, SettingsStore store)
     {
