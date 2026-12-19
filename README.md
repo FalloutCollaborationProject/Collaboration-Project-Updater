@@ -80,6 +80,8 @@
 
 Downloads are available on the [Releases](https://github.com/FalloutCollaborationProject/FCP-Mod-Updater/releases) page. What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
+The Linux desktop app prefers native Wayland when it can connect to the compositor and uses X11 otherwise. Native Wayland support is experimental. If startup fails after connecting or you encounter display issues, launch with X11 or XWayland using `FCP_FORCE_X11=1 ./CollabProjectUpdater-x86_64.AppImage`.
+
 ### Updating the App
 
 The desktop app checks for newer releases on launch. If you installed it with `Setup.exe`, the AppImage or the Velopack portable zip, click **Update now** in the banner: it downloads the update and restarts into the new version (pre-releases only when "include pre-releases" is on in Settings).

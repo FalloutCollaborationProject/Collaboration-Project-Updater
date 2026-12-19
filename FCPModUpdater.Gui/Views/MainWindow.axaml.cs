@@ -49,6 +49,9 @@ public partial class MainWindow : Window, IPlatformServices
         Width = Math.Min(Math.Clamp(areaWidth * 0.70, 1280, 1800), areaWidth);
         Height = Math.Min(Math.Clamp(areaHeight * 0.80, 800, 1150), areaHeight);
 
+        if (Program.UsingWayland) // The compositor places top-level windows.
+            return;
+
         // Centre on the primary monitor ourselves: CenterScreen without an owner picks the screen at
         // (0,0), which is a monitor left of the primary one in multi-monitor setups.
         var area = screen.WorkingArea;

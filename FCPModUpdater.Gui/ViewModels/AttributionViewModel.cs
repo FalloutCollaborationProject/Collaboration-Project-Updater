@@ -26,6 +26,7 @@ public sealed partial class AttributionViewModel(Action<string> openUrl)
         new("Avalonia", "12.2.2", "Avalonia", "AvaloniaUI/Avalonia", openUrl),
         new("Avalonia.Desktop", "12.2.2", "Avalonia", "AvaloniaUI/Avalonia", openUrl),
         new("Avalonia.Themes.Fluent", "12.2.2", "Avalonia", "AvaloniaUI/Avalonia", openUrl),
+        new("Avalonia.Wayland", "12.2.2", "Avalonia", "AvaloniaUI/Avalonia", openUrl),
         new("CliWrap", "3.12.0", "CliWrap", "Tyrrrz/CliWrap", openUrl),
         new("CommunityToolkit.Mvvm", "8.4.2", "Toolkit", "CommunityToolkit/dotnet", openUrl),
         new("JetBrains.Annotations", "2026.2.0", "Annotations", "JetBrains/JetBrains.Annotations", openUrl),
