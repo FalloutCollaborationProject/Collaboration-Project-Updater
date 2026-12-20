@@ -294,7 +294,7 @@ public class UpdateCheckFilterTests
     [Fact]
     public async Task IncludingPrereleases_PicksNewestPrerelease()
     {
-        UpdateCheckResult? result = await Service().CheckForUpdateAsync(true, TestContext.Current.CancellationToken);
+        UpdateCheckResult? result = (await Service().CheckForUpdateAsync(true, ct: TestContext.Current.CancellationToken)).Update;
         Assert.Equal("99.1.0-beta.1", result?.LatestVersion);
         Assert.True(result?.IsPrerelease);
     }
@@ -302,7 +302,7 @@ public class UpdateCheckFilterTests
     [Fact]
     public async Task ExcludingPrereleases_PicksNewestStable()
     {
-        UpdateCheckResult? result = await Service().CheckForUpdateAsync(false, TestContext.Current.CancellationToken);
+        UpdateCheckResult? result = (await Service().CheckForUpdateAsync(false, ct: TestContext.Current.CancellationToken)).Update;
         Assert.Equal("99.0.0", result?.LatestVersion);
         Assert.Equal("Stable notes", result?.ReleaseNotes);
     }
@@ -312,10 +312,29 @@ public class UpdateCheckFilterTests
     {
         SettingsStore store = SettingsStore.InMemory(new AppSettings { IncludePrereleases = false });
 
-        await Service().CheckAndRecordAsync(store, TestContext.Current.CancellationToken);
+        await Service().CheckAndRecordAsync(store, ct: TestContext.Current.CancellationToken);
 
         Assert.NotNull(store.Current.LastUpdateCheck);
         Assert.Equal("99.0.0", store.Current.LastUpdateCheckResult);
+    }
+
+    [Theory]
+    [InlineData(429, "[]")]
+    [InlineData(500, "[]")]
+    [InlineData(200, "{")]
+    [InlineData(200, "[]")]
+    [InlineData(200, "[{}]")]
+    public async Task FailedCheck_PreservesLastSuccess(int status, string json)
+    {
+        var store = SettingsStore.InMemory();
+        var ct = TestContext.Current.CancellationToken;
+        await Service().CheckAndRecordAsync(store, ct: ct);
+        var previous = store.Current;
+        var service = new UpdateCheckService(new HttpClient(new JsonHandler(json, (HttpStatusCode)status))
+            { BaseAddress = new Uri("https://api.github.invalid") });
+
+        Assert.False((await service.CheckAndRecordAsync(store, ct: ct)).Succeeded);
+        Assert.Equal(previous, store.Current);
     }
 
     [Fact]

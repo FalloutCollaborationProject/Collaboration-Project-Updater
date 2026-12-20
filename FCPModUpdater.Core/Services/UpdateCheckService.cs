@@ -17,18 +17,24 @@ public class UpdateCheckService(HttpClient httpClient)
         $"{RepoUrl}/releases/download/v{tag.TrimStart('v')}/{asset}";
 
     /// <summary>
-    /// Check if a newer version is available. Returns null if check fails or no update needed.
+    /// Check if a newer version is available.
     /// Pre-releases are considered only when <paramref name="includePrereleases"/> is true.
     /// </summary>
-    public async Task<UpdateCheckResult?> CheckForUpdateAsync(bool includePrereleases = true, CancellationToken ct = default)
+    public async Task<UpdateCheckOutcome> CheckForUpdateAsync(bool includePrereleases = true, bool forceRefresh = false, CancellationToken ct = default)
     {
         try
         {
             var url = $"repos/{RepoOwner}/{RepoName}/releases?per_page=15";
-            var releases = await httpClient.GetFromJsonAsync<List<ReleaseInfo>>(url, ct);
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            if (forceRefresh)
+                request.Headers.CacheControl = new() { NoCache = true };
+
+            using var response = await httpClient.SendAsync(request, ct);
+            response.EnsureSuccessStatusCode();
+            var releases = await response.Content.ReadFromJsonAsync<List<ReleaseInfo>>(ct);
 
             if (releases is null || releases.Count == 0)
-                return null;
+                return UpdateCheckOutcome.Failed;
 
             // Find the release with the highest semver (stable or prerelease)
             ReleaseInfo? newest = null;
@@ -50,17 +56,17 @@ public class UpdateCheckService(HttpClient httpClient)
                 }
             }
 
-            if (newest is null || newestVersion is null)
-                return null;
+            if (newest is null || newestVersion is null || string.IsNullOrWhiteSpace(newest.HtmlUrl))
+                return UpdateCheckOutcome.Failed;
 
             var current = BuiltFromTag(AppVersion.SemanticVersion);
             if (!IsValidVersion(current))
-                return null;
+                return UpdateCheckOutcome.Failed;
 
             if (CompareVersions(newestVersion, current) > 0)
             {
                 var latestTag = newest.TagName.TrimStart('v');
-                return new UpdateCheckResult(
+                return new UpdateCheckOutcome(true, new UpdateCheckResult(
                     CurrentVersion: AppVersion.InformationalVersion,
                     LatestVersion: latestTag,
                     ReleaseUrl: newest.HtmlUrl,
@@ -68,30 +74,33 @@ public class UpdateCheckService(HttpClient httpClient)
                     PublishedAt: newest.PublishedAt,
                     IsPrerelease: newest.Prerelease,
                     ReleaseNotes: ChangelogPart(newest.Body)
-                );
+                ));
             }
 
-            return null;
+            return new UpdateCheckOutcome(true, null);
         }
         catch
         {
             // Update check is non-critical — fail silently
-            return null;
+            return UpdateCheckOutcome.Failed;
         }
     }
 
     /// <summary>
     /// Checks using the saved pre-release preference and records when the check ran and what it found.
     /// </summary>
-    public async Task<UpdateCheckResult?> CheckAndRecordAsync(SettingsStore settings, CancellationToken ct = default)
+    public async Task<UpdateCheckOutcome> CheckAndRecordAsync(SettingsStore settings, bool forceRefresh = false, CancellationToken ct = default)
     {
-        UpdateCheckResult? result = await CheckForUpdateAsync(settings.Current.EffectiveIncludePrereleases, ct);
+        var result = await CheckForUpdateAsync(settings.Current.EffectiveIncludePrereleases, forceRefresh, ct);
+        if (!result.Succeeded)
+            return result;
+
         try
         {
             settings.Update(s => s with
             {
                 LastUpdateCheck = DateTimeOffset.Now,
-                LastUpdateCheckResult = result?.LatestVersion,
+                LastUpdateCheckResult = result.Update?.LatestVersion,
             });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -101,6 +110,9 @@ public class UpdateCheckService(HttpClient httpClient)
 
         return result;
     }
+
+    public async Task<UpdateCheckResult?> CheckForNoticeAsync(SettingsStore settings, CancellationToken ct) =>
+        (await CheckAndRecordAsync(settings, ct: ct)).Update;
 
     /// <summary>True when the app runs from an AppImage (its runtime sets <c>APPIMAGE</c> to the file's path).</summary>
     public static bool IsAppImage => IsAppImagePath(Environment.GetEnvironmentVariable("APPIMAGE"));
@@ -193,3 +205,8 @@ public record UpdateCheckResult(
     bool IsPrerelease,
     string? ReleaseNotes = null
 );
+
+public sealed record UpdateCheckOutcome(bool Succeeded, UpdateCheckResult? Update)
+{
+    public static UpdateCheckOutcome Failed { get; } = new(false, null);
+}

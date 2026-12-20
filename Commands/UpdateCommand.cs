@@ -34,7 +34,7 @@ public class UpdateCommand(
             GuiNoticeRenderer.RenderOnce(settingsStore);
 
             Task<UpdateCheckResult?> updateCheckTask = settingsStore.Current.CheckForUpdatesOnLaunch
-                ? updateCheckService.CheckAndRecordAsync(settingsStore, ct)
+                ? updateCheckService.CheckForNoticeAsync(settingsStore, ct)
                 : Task.FromResult<UpdateCheckResult?>(null);
 
             var mods = await ProgressReporter.WithStatusAsync(

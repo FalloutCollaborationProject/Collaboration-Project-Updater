@@ -54,9 +54,16 @@ public partial class UpdatesViewModel : ObservableObject
 
     public bool HasUpdate => AppUpdate is not null;
 
-    public string StatusTitle => AppUpdate is { } u
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusTitle))]
+    private bool _checkFailed;
+
+    public string StatusTitle => CheckFailed ? "Couldn't check for updates. Try again."
+        : AppUpdate is { } u
         ? $"{(u.IsPrerelease ? "Pre-release available" : "Update available")}: v{u.LatestVersion}"
-        : _store.Current.LastUpdateCheck is null ? "Not checked yet" : "You have the latest version";
+        : _store.Current.LastUpdateCheck is null ? "Not checked yet"
+        : _store.Current.LastUpdateCheckResult is { } version ? $"Last found v{version}"
+        : "You have the latest version";
 
     public string? ReleaseNotes => string.IsNullOrWhiteSpace(AppUpdate?.ReleaseNotes) ? null : AppUpdate.ReleaseNotes.Trim();
     public bool HasReleaseNotes => ReleaseNotes is not null;
@@ -69,12 +76,17 @@ public partial class UpdatesViewModel : ObservableObject
     }
 
     /// <summary>Checks GitHub (recording the check), then asks Velopack whether it can apply the result.</summary>
-    public async Task CheckAsync()
+    public async Task CheckAsync(bool forceRefresh = false)
     {
         IsChecking = true;
         try
         {
-            AppUpdate = await _updateCheck.CheckAndRecordAsync(_store);
+            var result = await _updateCheck.CheckAndRecordAsync(_store, forceRefresh);
+            CheckFailed = !result.Succeeded;
+            if (CheckFailed)
+                return;
+
+            AppUpdate = result.Update;
             BannerDismissed = false;
             await PrepareInAppUpdateAsync(_store.Current.EffectiveIncludePrereleases);
             RefreshLastCheck();
@@ -87,7 +99,7 @@ public partial class UpdatesViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private Task CheckNowAsync() => CheckAsync();
+    private Task CheckNowAsync() => CheckAsync(forceRefresh: true);
 
     public void RefreshLastCheck()
     {
@@ -99,7 +111,7 @@ public partial class UpdatesViewModel : ObservableObject
         }
 
         var result = s.LastUpdateCheckResult is { } v ? $"v{v} is available" : "You have the latest version";
-        LastCheckText = $"Last checked {Humanize.Ago(when)} · {result}";
+        LastCheckText = $"Last successful check {Humanize.Ago(when)} · {result}";
     }
 
     // ── Settings ─────────────────────────────────────────────────────────────
@@ -119,7 +131,7 @@ public partial class UpdatesViewModel : ObservableObject
             return;
         Save(s => s with { IncludePrereleases = value });
         // Which release counts as newest depends on this.
-        _ = CheckAsync();
+        _ = CheckAsync(forceRefresh: true);
     }
 
     private void Save(Func<AppSettings, AppSettings> change)

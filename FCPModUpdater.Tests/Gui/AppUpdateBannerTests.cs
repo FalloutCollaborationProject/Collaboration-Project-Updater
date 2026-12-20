@@ -18,6 +18,47 @@ public sealed class AppUpdateBannerTests
         return updater;
     }
 
+    private sealed class ReleaseHandler : HttpMessageHandler
+    {
+        public List<bool?> Requests { get; } = [];
+        public bool Timeout { get; set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Requests.Add(request.Headers.CacheControl?.NoCache);
+            if (Timeout)
+                throw new TaskCanceledException();
+
+            var version = Requests.Last() == true ? "99.0.0" : "0.0.1";
+            return Task.FromResult(new HttpResponseMessage
+            {
+                Content = new StringContent($$"""[{"tag_name":"v{{version}}","html_url":"https://x/release"}]""")
+            });
+        }
+    }
+
+    [Fact]
+    public async Task ManualCheck_RevalidatesAndRecoversWithoutLosingAvailableUpdate()
+    {
+        var fixture = new ShellFixture(null, appUpdater: Installed());
+        var handler = new ReleaseHandler();
+        var service = new UpdateCheckService(new HttpClient(handler) { BaseAddress = new Uri("https://api.github.invalid") });
+        var vm = new UpdatesViewModel(fixture.Shell, fixture.Settings, service);
+        await vm.CheckAsync();
+        Assert.Equal("You have the latest version", vm.StatusTitle);
+        await vm.CheckNowCommand.ExecuteAsync(null);
+        Assert.Equal("99.0.0", vm.AppUpdate?.LatestVersion);
+        handler.Timeout = true;
+        await vm.CheckNowCommand.ExecuteAsync(null);
+        Assert.Contains("Couldn't check", vm.StatusTitle);
+        Assert.True(vm.ShowUpdateNow);
+        Assert.True(vm.HasUpdate);
+        handler.Timeout = false;
+        vm.IncludePrereleases = !vm.IncludePrereleases;
+        Assert.False(vm.CheckFailed);
+        Assert.Equal(new bool?[] { null, true, true, true }, handler.Requests);
+    }
+
     [Fact]
     public async Task InstalledApp_WithUpdate_OffersUpdateNow_AndNoScript()
     {

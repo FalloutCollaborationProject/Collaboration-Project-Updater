@@ -28,7 +28,7 @@ public class ScanCommand(
             AnsiConsole.WriteLine();
 
             Task<UpdateCheckResult?> updateCheckTask = settingsStore.Current.CheckForUpdatesOnLaunch
-                ? updateCheckService.CheckAndRecordAsync(settingsStore, cancellationToken)
+                ? updateCheckService.CheckForNoticeAsync(settingsStore, cancellationToken)
                 : Task.FromResult<UpdateCheckResult?>(null);
 
             var menu = new InteractiveMenu(
