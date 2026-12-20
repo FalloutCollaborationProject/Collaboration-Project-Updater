@@ -436,6 +436,7 @@ public partial class MainWindowViewModel : ObservableObject
 
         IsScanning = true;
         ScanError = null;
+        Install.OnScanStarted();
         Installed.RefreshSummary();
 
         try

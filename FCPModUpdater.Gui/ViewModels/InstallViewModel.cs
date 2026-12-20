@@ -146,10 +146,21 @@ public partial class InstallViewModel(MainWindowViewModel shell) : ObservableObj
 
     public string Heading => IsConvert ? "Migrate local mods to Git" : "Install new mods";
 
+    private string? ScanStatus => IsFip ? null
+        : shell.IsScanning ? "Checking installed mods and GitHub repositories…"
+        : shell.LastScanned is null && shell.ScanError is not null ? "Couldn’t check available mods."
+        : null;
+
+    internal void OnScanStarted()
+    {
+        OnPropertyChanged(nameof(Subheading));
+        OnPropertyChanged(nameof(EmptyText));
+    }
+
     public string Subheading => IsConvert
         ? "Local copies that match a mod repository. Migrating turns each into a Git clone so it can be updated."
         : IsFip ? $"{Fip.Title} · {Fip.Modules.Length} Steam Workshop mods"
-        : $"{_orgRepoCount} mod {(_orgRepoCount == 1 ? "repository" : "repositories")}{CategorySuffix} · {VisibleRepos.Count()} not installed";
+        : ScanStatus ?? $"{_orgRepoCount} mod {(_orgRepoCount == 1 ? "repository" : "repositories")}{CategorySuffix} · {VisibleRepos.Count()} not installed";
 
     private string CategorySuffix => SelectedCategory.Category is { } c ? $" in {c.DisplayName}" : "";
 
@@ -170,6 +181,7 @@ public partial class InstallViewModel(MainWindowViewModel shell) : ObservableObj
 
     public string EmptyText => IsConvert
         ? "No local mods found that match a mod repository."
+        : ScanStatus is { } status ? status
         : SearchText.Trim().Length > 0 ? "No mods match your search."
         : !VisibleRepos.Any()
             ? "All mods are already installed."

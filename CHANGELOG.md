@@ -10,6 +10,7 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 - FIP Workshop mods now display up to three per row as the window widens.
 
 ### Fixed
+- Install new shows scan progress while checking for available mods instead of reporting that all mods are installed.
 - Manual app update checks now request fresh release information from GitHub. Failed checks keep the last successful result and show a retry message in the desktop app.
 
 ## [1.3.0-beta.3] - 2026-12-20

@@ -72,6 +72,23 @@ internal sealed class ShellFixture
 public sealed class ViewModelTests : IDisposable
 {
     [Fact]
+    public async Task InstallShowsScanProgressUntilRepositoriesArrive()
+    {
+        var pending = new TaskCompletionSource<IReadOnlyList<RemoteRepo>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _f.GitHub.GetOrganizationReposAsync(Arg.Any<CancellationToken>()).Returns(pending.Task);
+        var install = _f.Shell.Install;
+        var startup = _f.Shell.InitializeAsync();
+
+        Assert.Contains("Checking", install.Subheading);
+        Assert.Contains("Checking", install.EmptyText);
+        pending.SetResult([Repo("New")]);
+        await startup;
+
+        Assert.Contains("1 not installed", install.Subheading);
+        Assert.Single(install.Repos);
+    }
+
+    [Fact]
     public void PanelChoicesRoundTripAcrossLaunchesWithOlderSettings()
     {
         var path = Path.Combine(_dir, "settings.json");
