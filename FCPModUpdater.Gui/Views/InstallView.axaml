@@ -180,7 +180,7 @@
               <ItemsControl ItemsSource="{Binding FipModules}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
-                    <c:AutoGrid MinColumnWidth="652" Gap="8" />
+                    <c:AutoGrid MinColumnWidth="320" MaxColumns="3" Gap="8" />
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>

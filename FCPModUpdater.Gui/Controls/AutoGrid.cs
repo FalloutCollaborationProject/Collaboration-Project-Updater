@@ -11,18 +11,27 @@ public class AutoGrid : Panel
     public static readonly StyledProperty<double> MinColumnWidthProperty =
         AvaloniaProperty.Register<AutoGrid, double>(nameof(MinColumnWidth), 320);
 
+    public static readonly StyledProperty<int> MaxColumnsProperty =
+        AvaloniaProperty.Register<AutoGrid, int>(nameof(MaxColumns), int.MaxValue, validate: value => value > 0);
+
     public static readonly StyledProperty<double> GapProperty =
         AvaloniaProperty.Register<AutoGrid, double>(nameof(Gap), 12);
 
     static AutoGrid()
     {
-        AffectsMeasure<AutoGrid>(MinColumnWidthProperty, GapProperty);
+        AffectsMeasure<AutoGrid>(MinColumnWidthProperty, MaxColumnsProperty, GapProperty);
     }
 
     public double MinColumnWidth
     {
         get => GetValue(MinColumnWidthProperty);
         set => SetValue(MinColumnWidthProperty, value);
+    }
+
+    public int MaxColumns
+    {
+        get => GetValue(MaxColumnsProperty);
+        set => SetValue(MaxColumnsProperty, value);
     }
 
     public double Gap
@@ -34,9 +43,9 @@ public class AutoGrid : Panel
     private (int Columns, double Width) Columns(double available)
     {
         if (double.IsInfinity(available))
-            return (Math.Max(1, Children.Count), MinColumnWidth);
+            return (Math.Clamp(Children.Count, 1, MaxColumns), MinColumnWidth);
 
-        var columns = Math.Max(1, (int)Math.Floor((available + Gap) / (MinColumnWidth + Gap)));
+        var columns = Math.Clamp((int)Math.Floor((available + Gap) / (MinColumnWidth + Gap)), 1, MaxColumns);
         // Whole pixels, so layout rounding cannot push the last column past the edge.
         var width = Math.Max(0, Math.Floor((available - Gap * (columns - 1)) / columns));
         return (columns, width);

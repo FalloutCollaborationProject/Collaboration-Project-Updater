@@ -6,6 +6,9 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ## [Unreleased]
 
+### Changed
+- FIP Workshop mods now display up to three per row as the window widens.
+
 ### Fixed
 - Manual app update checks now request fresh release information from GitHub. Failed checks keep the last successful result and show a retry message in the desktop app.
 
