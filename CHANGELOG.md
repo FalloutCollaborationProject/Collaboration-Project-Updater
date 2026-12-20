@@ -6,6 +6,11 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ## [Unreleased]
 
+## [1.3.0-beta.3] - 2026-12-20
+
+### Fixed
+- Cloning and updating private GitHub repositories over HTTPS now uses the configured GitHub token, including for submodules.
+
 ## [1.3.0-beta.2] - 2026-12-20
 
 ### Added

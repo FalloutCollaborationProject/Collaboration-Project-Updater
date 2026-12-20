@@ -1,11 +1,13 @@
 using System.Text.RegularExpressions;
 using CliWrap;
 using CliWrap.Buffered;
+using CliWrap.Builders;
+using FCPModUpdater.Settings;
 using FCPModUpdater.Models;
 
 namespace FCPModUpdater.Services;
 
-public partial class GitService(IGitOutputSink? outputSink = null) : IGitService
+public partial class GitService(IGitOutputSink? outputSink = null, GitHubTokenProvider? tokens = null) : IGitService
 {
     internal const int StandardCommandTimeoutMs = 30000;
     internal const int NetworkCommandIdleTimeoutMs = 300000;
@@ -295,7 +297,7 @@ public partial class GitService(IGitOutputSink? outputSink = null) : IGitService
 
     private async Task UpdateSubmodulesAsync(string path, CancellationToken ct)
     {
-        await RunGitCommandAsync(path, "submodule update --init --recursive", ct);
+        await RunGitCommandAsync(path, "submodule update --init --recursive", ct, network: true);
         await RemoveStaleSubmodulesAsync(path, ct);
     }
 
@@ -474,6 +476,25 @@ public partial class GitService(IGitOutputSink? outputSink = null) : IGitService
         return exitCode == 0 && !string.IsNullOrWhiteSpace(output);
     }
 
+    internal void ConfigureNetworkEnvironment(EnvironmentVariablesBuilder env)
+    {
+        env.Set("GIT_TERMINAL_PROMPT", "0");
+        if (tokens?.Token is not { } token || token.AsSpan().ContainsAny('\r', '\n', '\0'))
+            return;
+
+        // Append to inherited Git config. Reset helpers only for GitHub HTTPS so the PAT
+        // takes precedence and Git won't save it in the user's credential store.
+        const string key = "credential.https://github.com.helper";
+        const string helper = """!f() { if test "$1" = get; then printf 'username=x-access-token\npassword=%s\n' "$FCP_GIT_TOKEN"; fi; }; f""";
+        int.TryParse(Environment.GetEnvironmentVariable("GIT_CONFIG_COUNT"), out var count);
+        env.Set("FCP_GIT_TOKEN", token)
+            .Set("GIT_CONFIG_COUNT", (count + 2).ToString())
+            .Set($"GIT_CONFIG_KEY_{count}", key)
+            .Set($"GIT_CONFIG_VALUE_{count}", "")
+            .Set($"GIT_CONFIG_KEY_{count + 1}", key)
+            .Set($"GIT_CONFIG_VALUE_{count + 1}", helper);
+    }
+
     private async Task<(int ExitCode, string Error)> RunGitCommandWithProgressAsync(
         string workingDirectory, string arguments, IProgress<double>? percentProgress,
         CancellationToken ct, int idleTimeoutMs = StandardCommandTimeoutMs, string? logTarget = null)
@@ -500,8 +521,7 @@ public partial class GitService(IGitOutputSink? outputSink = null) : IGitService
             var result = await Cli.Wrap(Executable)
                 .WithArguments(arguments)
                 .WithWorkingDirectory(workingDirectory)
-                .WithEnvironmentVariables(env => env
-                    .Set("GIT_TERMINAL_PROMPT", "0"))
+                .WithEnvironmentVariables(ConfigureNetworkEnvironment)
                 .WithValidation(CommandResultValidation.None)
                 .WithStandardOutputPipe(PipeTarget.Null)
                 .WithStandardErrorPipe(PipeTarget.ToDelegate(line =>
@@ -557,15 +577,15 @@ public partial class GitService(IGitOutputSink? outputSink = null) : IGitService
     }
 
     private async Task<(int ExitCode, string Output, string Error)> RunGitCommandAsync(
-        string workingDirectory, string arguments, CancellationToken ct, int timeoutMs = StandardCommandTimeoutMs)
+        string workingDirectory, string arguments, CancellationToken ct, bool network = false, int timeoutMs = StandardCommandTimeoutMs)
     {
         if (outputSink == null)
-            return await RunGitCommandCoreAsync(workingDirectory, arguments, ct, timeoutMs);
+            return await RunGitCommandCoreAsync(workingDirectory, arguments, ct, network, timeoutMs);
 
         var started = System.Diagnostics.Stopwatch.StartNew();
         outputSink.CommandStarted(workingDirectory, arguments);
 
-        var result = await RunGitCommandCoreAsync(workingDirectory, arguments, ct, timeoutMs);
+        var result = await RunGitCommandCoreAsync(workingDirectory, arguments, ct, network, timeoutMs);
 
         foreach (var line in (result.Output + "\n" + result.Error).Split('\n'))
         {
@@ -579,8 +599,8 @@ public partial class GitService(IGitOutputSink? outputSink = null) : IGitService
         return result;
     }
 
-    private static async Task<(int ExitCode, string Output, string Error)> RunGitCommandCoreAsync(
-        string workingDirectory, string arguments, CancellationToken ct, int timeoutMs)
+    private async Task<(int ExitCode, string Output, string Error)> RunGitCommandCoreAsync(
+        string workingDirectory, string arguments, CancellationToken ct, bool network, int timeoutMs)
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(timeoutMs);
@@ -590,8 +610,9 @@ public partial class GitService(IGitOutputSink? outputSink = null) : IGitService
             BufferedCommandResult result = await Cli.Wrap(Executable)
                 .WithArguments(arguments)
                 .WithWorkingDirectory(workingDirectory)
-                .WithEnvironmentVariables(env => env
-                    .Set("GIT_TERMINAL_PROMPT", "0"))  // Disable interactive prompts
+                .WithEnvironmentVariables(network
+                    ? ConfigureNetworkEnvironment
+                    : env => env.Set("GIT_TERMINAL_PROMPT", "0"))
                 .WithValidation(CommandResultValidation.None)
                 .ExecuteBufferedAsync(cts.Token);
 

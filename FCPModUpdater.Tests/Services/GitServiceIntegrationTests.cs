@@ -1,3 +1,4 @@
+using FCPModUpdater.Settings;
 using CliWrap;
 using CliWrap.Buffered;
 
@@ -21,6 +22,44 @@ public class GitServiceIntegrationTests : IDisposable
         GC.SuppressFinalize(this);
         if (Directory.Exists(_tempDir))
             GitService.DeleteDirectory(_tempDir);
+    }
+
+    [Fact]
+    public async Task NetworkCredentials_UseCurrentTokenOnlyForGitHubHttps()
+    {
+        var settings = new SettingsStore(Path.Combine(_tempDir, "settings.json"));
+        var service = new GitService(tokens: new GitHubTokenProvider(settings, environment: () => null));
+        var config = Path.Combine(_tempDir, "gitconfig");
+        await File.WriteAllTextAsync(config, """
+            [credential]
+                helper = "!echo username=existing && echo password=existing"
+            """, TestContext.Current.CancellationToken);
+
+        async Task<string> Fill(string url)
+        {
+            var result = await Cli.Wrap("git")
+                .WithArguments("credential fill")
+                .WithWorkingDirectory(_tempDir)
+                .WithEnvironmentVariables(env =>
+                {
+                    env.Set("GIT_CONFIG_NOSYSTEM", "1").Set("GIT_CONFIG_GLOBAL", config);
+                    service.ConfigureNetworkEnvironment(env);
+                })
+                .WithStandardInputPipe(PipeSource.FromString($"url={url}\n\n"))
+                .ExecuteBufferedAsync(TestContext.Current.CancellationToken);
+            return result.StandardOutput;
+        }
+
+        const string github = "https://github.com/org/mod.git";
+        Assert.Contains("password=existing", await Fill(github));
+        settings.Update(s => s with { GitHubToken = "test-only" });
+        var credentials = await Fill(github);
+        Assert.Contains("username=x-access-token", credentials);
+        Assert.Contains("password=test-only", credentials);
+        Assert.Contains("password=existing", await Fill("https://github.com.example.org/org/mod.git"));
+        Assert.Contains("password=existing", await Fill("http://github.com/org/mod.git"));
+        settings.Update(s => s with { GitHubToken = null });
+        Assert.Contains("password=existing", await Fill(github));
     }
 
     private async Task RunGitAsync(string workingDir, string args)
@@ -247,6 +286,26 @@ public class GitServiceIntegrationTests : IDisposable
         var (behind, ahead) = await _service.GetCommitDifferenceAsync(localDir, ct);
         Assert.Equal(1, behind);
         Assert.Equal(0, ahead);
+    }
+
+    [Fact]
+    public async Task ConfiguredToken_LeavesLocalCloneAndUpdatesWorking()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var settings = new SettingsStore(Path.Combine(_tempDir, "settings.json"));
+        var service = new GitService(tokens: new GitHubTokenProvider(settings, "test-only"));
+        var remote = Directory.CreateDirectory(Path.Combine(_tempDir, "remote")).FullName;
+        await InitRepoWithCommit(remote);
+        var target = Path.Combine(_tempDir, "target");
+        var clone = await service.CloneAsync(remote, target, ct: ct);
+        Assert.True(clone.Success, clone.Error);
+        await File.WriteAllTextAsync(Path.Combine(remote, "update.txt"), "updated", ct);
+        await RunGitAsync(remote, "add update.txt");
+        await RunGitAsync(remote, "commit -m update");
+        Assert.True((await service.FetchAsync(target, ct: ct)).Success);
+        Assert.True((await service.PullAsync(target, ct: ct)).Success);
+        Assert.True(File.Exists(Path.Combine(target, "update.txt")));
+        Assert.DoesNotContain("test-only", await File.ReadAllTextAsync(Path.Combine(target, ".git", "config"), ct));
     }
 
     [Fact]

@@ -30,7 +30,8 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<UpdateCheckService>(ConfigureGitHubClient)
             .AddHttpMessageHandler<GitHubAuthHandler>();
 
-        services.AddSingleton<IGitService>(sp => new GitService(sp.GetService<IGitOutputSink>()));
+        services.AddSingleton<IGitService>(sp => new GitService(
+            sp.GetService<IGitOutputSink>(), sp.GetRequiredService<GitHubTokenProvider>()));
         services.AddSingleton<IModDiscoveryService, ModDiscoveryService>();
         services.AddSingleton<PathDiscoveryService>();
 
