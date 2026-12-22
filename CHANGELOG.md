@@ -4,7 +4,7 @@ All notable changes to Collaboration Project Updater. The format follows [Keep a
 
 Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]` to the tag's version and date and add a new empty `[Unreleased]` above it. A stable release's notes automatically include the sections of its pre-releases (`.github/changelog-notes.sh`).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-22
 
 ### Changed
 - FIP Workshop mods now display up to three per row as the window widens.
@@ -13,22 +13,15 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 - Install new shows scan progress while checking for available mods instead of reporting that all mods are installed.
 - Manual app update checks now request fresh release information from GitHub. Failed checks keep the last successful result and show a retry message in the desktop app.
 
-## [1.3.0-beta.3] - 2026-12-20
-
-### Fixed
-- Cloning and updating private GitHub repositories over HTTPS now uses the configured GitHub token, including for submodules.
-
-## [1.3.0-beta.2] - 2026-12-20
+## [1.3.0-betas.1-3] - 2026-12-20
 
 ### Added
 - Added Vegas amber theme
 - Added Capital as the default desktop theme with a Fallout 3 wallpaper and frosted panels. Select Classic in Settings to restore the original solid dark theme.
 
 ### Fixed
+- Cloning and updating private GitHub repositories over HTTPS now uses the configured GitHub token, including for submodules.
 - Fixed a crash when leaving Installed Mods while Git output was arriving.
-
-## [1.3.0-beta.1] - 2026-12-19
-
 - The Linux desktop app now prefers native Wayland when available. Set `FCP_FORCE_X11=1` to use X11 or XWayland.
 - Ability to browse Fallout Immersion Project (FIP) mods in the desktop installer and open their Workshop pages in a browser or the Steam client.
 
