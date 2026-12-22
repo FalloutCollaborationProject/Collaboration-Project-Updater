@@ -43,7 +43,10 @@
               <DataTemplate x:DataType="models:InstalledMod">
                 <Border Classes="tile" Padding="12,10">
                   <StackPanel Spacing="2">
-                    <TextBlock Classes="strong" Text="{Binding Name}" />
+                    <DockPanel HorizontalAlignment="Left">
+                      <Border DockPanel.Dock="Right" Classes="pill coreTag" IsVisible="{Binding IsTools}"><TextBlock Text="Core" /></Border>
+                      <TextBlock Classes="strong" Text="{Binding Name}" />
+                    </DockPanel>
                     <TextBlock Classes="mono" FontSize="11" Foreground="{StaticResource TextDim}"
                                Text="{Binding Path}" TextWrapping="Wrap" />
                   </StackPanel>

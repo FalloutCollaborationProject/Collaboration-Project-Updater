@@ -17,6 +17,7 @@ public enum VersionTab
 public sealed class VersionModViewModel(InstalledMod mod)
 {
     public InstalledMod Mod { get; } = mod;
+    public bool IsTools => Mod.IsTools;
     public string Name => Mod.Name;
     public string Path => Mod.Path;
     public string Ref => $"{Mod.Branch ?? "detached"} @ {Mod.CurrentCommit?.ShortHash ?? "unknown"}";
@@ -169,7 +170,7 @@ public partial class VersionsViewModel : ObservableObject
         var selectedPath = SelectedMod?.Path;
 
         Mods.Clear();
-        foreach (InstalledMod mod in _shell.Mods.Where(m => m.Source == ModSource.Git))
+        foreach (InstalledMod mod in _shell.Mods.Where(m => m.Source == ModSource.Git).OrderByDescending(m => m.IsTools))
             Mods.Add(new VersionModViewModel(mod));
 
         SelectedMod = Mods.FirstOrDefault(m => m.Path == selectedPath) ?? Mods.FirstOrDefault();

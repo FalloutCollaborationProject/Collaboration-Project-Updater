@@ -26,7 +26,10 @@
               <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" HorizontalContentAlignment="Stretch"
                         VerticalContentAlignment="Top" Padding="8,6" AutomationProperties.Name="{Binding Card.Name}">
                 <StackPanel Spacing="4">
-                  <TextBlock Classes="strong" Text="{Binding Card.Name}" TextWrapping="Wrap" />
+                  <DockPanel HorizontalAlignment="Left">
+                    <Border DockPanel.Dock="Right" Classes="pill coreTag" IsVisible="{Binding Card.IsTools}"><TextBlock Text="Core" /></Border>
+                    <TextBlock Classes="strong" Text="{Binding Card.Name}" TextWrapping="Wrap" />
+                  </DockPanel>
                   <TextBlock Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"
                              Text="{Binding Card.Description}" IsVisible="{Binding Card.HasDescription}" />
                 </StackPanel>

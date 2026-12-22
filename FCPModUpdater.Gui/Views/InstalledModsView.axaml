@@ -195,8 +195,11 @@
                     <!-- Name truncates; tags never do -->
                     <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto,Auto,Auto" Margin="8,0" VerticalAlignment="Center" ClipToBounds="True"
                           HorizontalAlignment="Left">
-                      <TextBlock Classes="strong" FontSize="13" Text="{Binding Name}" ToolTip.Tip="{Binding Name}"
-                                 TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <DockPanel HorizontalAlignment="Left">
+                        <Border DockPanel.Dock="Right" Classes="pill coreTag" IsVisible="{Binding IsTools}"><TextBlock Text="Core" /></Border>
+                        <TextBlock Classes="strong" FontSize="13" Text="{Binding Name}" ToolTip.Tip="{Binding Name}"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      </DockPanel>
                       <Ellipse Grid.Column="1" Width="7" Height="7" Fill="{StaticResource Info}" Margin="8,0,0,0"
                                VerticalAlignment="Center" IsVisible="{Binding IsDirty}"
                                ToolTip.Tip="Uncommitted local changes" />

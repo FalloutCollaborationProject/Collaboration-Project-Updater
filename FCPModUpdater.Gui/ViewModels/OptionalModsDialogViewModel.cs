@@ -17,7 +17,7 @@ public sealed partial class OptionalModsDialogViewModel : ObservableObject
     public OptionalModsDialogViewModel(MainWindowViewModel shell, IEnumerable<RepoCardViewModel> cards)
     {
         _shell = shell;
-        Choices = cards.Select(card => new OptionalModChoice(card)).ToList();
+        Choices = cards.OrderByDescending(c => c.IsTools).Select(card => new OptionalModChoice(card)).ToList();
         foreach (var choice in Choices)
             choice.PropertyChanged += (_, _) => OnPropertyChanged(nameof(SelectionText));
     }

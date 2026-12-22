@@ -137,6 +137,7 @@ public partial class InstalledModsViewModel : ObservableObject
         OnPropertyChanged(nameof(HasCategories));
 
         _allRows = _shell.Mods
+            .OrderByDescending(m => m.IsTools)
             .Select(m => new ModRowViewModel(m, _shell.GameVersion?.Short)
             {
                 Menu = m.Source == ModSource.Git ? new VersionMenuViewModel(this, _git, m) : null,

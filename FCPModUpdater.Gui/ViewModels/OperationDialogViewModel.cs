@@ -53,6 +53,8 @@ public partial class OperationItemViewModel(string name, string target) : Observ
     public InstalledMod? Mod { get; init; }
     public RemoteRepo? Repo { get; init; }
 
+    public bool IsTools => Mod?.IsTools ?? (Repo is not null && ModCatalog.IsToolsMod(Repo.Name, Repo.CategoryId));
+
     // Review step
     public ObservableCollection<CommitViewModel> Commits { get; } = [];
     public int Behind => Mod?.CommitsBehind ?? 0;
@@ -155,6 +157,7 @@ public partial class OperationDialogViewModel : ObservableObject
         _log = log;
         Kind = kind;
         Items = new ObservableCollection<OperationItemViewModel>(items);
+        DisplayItems = Items.OrderByDescending(i => i.IsTools).ToList();
 
         var verb = kind switch
         {
@@ -182,6 +185,7 @@ public partial class OperationDialogViewModel : ObservableObject
     }
 
     public OperationKind Kind { get; }
+    public IReadOnlyList<OperationItemViewModel> DisplayItems { get; }
     public ObservableCollection<OperationItemViewModel> Items { get; }
     public IReadOnlyList<StepViewModel> Steps { get; }
     public ObservableCollection<LogLine> LogLines { get; } = [];

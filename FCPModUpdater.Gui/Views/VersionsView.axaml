@@ -17,7 +17,10 @@
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:VersionModViewModel">
               <StackPanel Spacing="3" Margin="12,9">
-                <TextBlock Classes="strong" FontSize="13" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <DockPanel HorizontalAlignment="Left">
+                  <Border DockPanel.Dock="Right" Classes="pill coreTag" IsVisible="{Binding IsTools}"><TextBlock Text="Core" /></Border>
+                  <TextBlock Classes="strong" FontSize="13" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
                 <TextBlock Classes="mono" FontSize="11" Foreground="{StaticResource TextDim}" Text="{Binding Ref}"
                            TextTrimming="CharacterEllipsis" />
               </StackPanel>

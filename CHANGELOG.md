@@ -4,6 +4,11 @@ All notable changes to Collaboration Project Updater. The format follows [Keep a
 
 Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]` to the tag's version and date and add a new empty `[Unreleased]` above it. A stable release's notes automatically include the sections of its pre-releases (`.github/changelog-notes.sh`).
 
+## [Unreleased]
+
+### Changed
+- Desktop mod lists show FCP-Tools and ESCP-Tools first in their categories with a Core badge.
+
 ## [1.3.0] - 2026-12-22
 
 ### Changed

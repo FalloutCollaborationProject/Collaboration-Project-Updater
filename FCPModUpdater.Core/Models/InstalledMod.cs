@@ -18,6 +18,9 @@ public record InstalledMod
     public ModStatus Status { get; init; }
     public int CommitsBehind { get; init; }
     public int CommitsAhead { get; init; }
+    public bool IsTools => Services.ModCatalog.IsToolsMod(
+        MatchedRepoName ?? Services.ModDiscoveryService.RepoNameFromUrl(RemoteUrl) ?? Name, CategoryId);
+
     public string? MatchedRepoName { get; init; }
 
     /// <summary>Id of the <see cref="ModCategory"/> the mod belongs to, when known.</summary>

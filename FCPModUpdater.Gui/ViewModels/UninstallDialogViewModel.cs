@@ -11,7 +11,7 @@ public partial class UninstallDialogViewModel(MainWindowViewModel shell, IReadOn
 {
     public const string ConfirmWord = "DELETE";
 
-    public IReadOnlyList<InstalledMod> Mods { get; } = mods;
+    public IReadOnlyList<InstalledMod> Mods { get; } = mods.OrderByDescending(m => m.IsTools).ToList();
 
     public string Title => $"Uninstall {Humanize.Count(Mods.Count, "mod")}?";
     public string DeleteLabel => $"Delete {Humanize.Count(Mods.Count, "mod")}";

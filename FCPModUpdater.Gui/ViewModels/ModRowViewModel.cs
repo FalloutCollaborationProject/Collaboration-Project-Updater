@@ -65,6 +65,7 @@ public partial class ModRowViewModel : ObservableObject
 
     [ObservableProperty] private bool _isChecked;
 
+    public bool IsTools => Mod.IsTools;
     public string Name => Mod.Name;
     public string Path => Mod.Path;
     public bool IsGit => Mod.Source == ModSource.Git;

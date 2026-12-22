@@ -16,6 +16,7 @@ public partial class RepoCardViewModel(RemoteRepo repo, IReadOnlyList<ModCategor
     public string Url => !string.IsNullOrWhiteSpace(Repo.HtmlUrl)
         ? Repo.HtmlUrl
         : $"{(_category ?? ModCategories.Fcp).OrgUrl}/{Repo.Name}";
+    public bool IsTools => ModCatalog.IsToolsMod(Repo.Name, Repo.CategoryId);
     public string Name => Repo.Name;
     public string Description => Repo.Description?.Trim() ?? "";
     public bool HasDescription => Description.Length > 0;
@@ -45,6 +46,7 @@ public partial class LocalFolderViewModel(InstalledMod mod, IReadOnlyList<ModCat
         ModCategories.Find(categories ?? ModCategories.BuiltIn, mod.CategoryId) ?? ModCategories.Fcp;
 
     public InstalledMod Mod { get; } = mod;
+    public bool IsTools => Mod.IsTools;
     public string Folder => Mod.Name;
     public string Repo => Mod.MatchedRepoName ?? "";
     public string Url => $"github.com/{_category.Organization}/{Repo}";
@@ -207,9 +209,11 @@ public partial class InstallViewModel(MainWindowViewModel shell) : ObservableObj
 
         _allRepos = ModCatalog.GetAvailableInstallRepos(shell.OrgRepos, shell.Mods.Select(m => m.Name), categories: categories)
             .Select(r => new RepoCardViewModel(r, categories) { IsChecked = checkedRepos.Contains(r.Name) })
+            .OrderByDescending(m => m.IsTools)
             .ToList();
 
         _allLocals = ModCatalog.GetConvertibleMods(shell.Mods)
+            .OrderByDescending(m => m.IsTools)
             .Select(m => new LocalFolderViewModel(m, categories) { IsChecked = checkedLocals.Contains(m.Path) })
             .ToList();
 

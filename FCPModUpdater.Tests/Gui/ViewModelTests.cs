@@ -176,6 +176,47 @@ public sealed class ViewModelTests : IDisposable
         new(name, $"https://github.com/FalloutCollaborationProject/{name}.git", "main", "desc", "",
             notRecommended ? ["rimworld-mod", ModCatalog.NotRecommendedTopic] : ["rimworld-mod"]);
 
+    [Theory]
+    [InlineData("fcp-tools", "FCP", true)]
+    [InlineData("ESCP-Tools", "escp", true)]
+    [InlineData("FCP-Tools", "escp", false)]
+    [InlineData("Extra-Tools", "fcp", false)]
+    public void ToolsBadgeRequiresMatchingRepository(string name, string category, bool expected)
+        => Assert.Equal(expected, ModCatalog.IsToolsMod(name, category));
+
+    [Fact]
+    public async Task ToolsLeadDesktopListsAfterFilteringAndRefresh()
+    {
+        _f.Mods.AddRange([
+            ShellFixture.GitMod("A", ModStatus.UpToDate, _dir),
+            ShellFixture.GitMod("Renamed", ModStatus.UpToDate, _dir) with
+            {
+                RemoteUrl = "https://github.com/ElderScrollsCollaborationProject/ESCP-Tools.git",
+                CategoryId = "escp"
+            },
+            ShellFixture.LocalMod("Archive", "FCP-Tools", _dir)
+        ]);
+        await _f.Shell.InitializeAsync();
+        var installed = _f.Shell.Installed;
+        installed.SearchText = "Renamed";
+        Assert.True(Assert.Single(installed.Rows).IsTools);
+        installed.SearchText = "";
+        installed.OnModsChanged();
+        Assert.Equal(["Renamed", "Archive", "A"], installed.Rows.Select(r => r.Name));
+        Assert.True(_f.Shell.Versions.Mods.First().IsTools);
+        Assert.True(_f.Shell.Install.Locals.First().IsTools);
+    }
+
+    [Fact]
+    public async Task ToolsLeadInstallCardsWithoutChangingRecommendation()
+    {
+        _f.Repos.AddRange([Repo("A"), Repo("FCP-Tools", notRecommended: true)]);
+        await _f.Shell.InitializeAsync();
+        var first = _f.Shell.Install.Repos.First();
+        Assert.True(first.IsTools);
+        Assert.True(first.NotRecommended);
+    }
+
     [Fact]
     public async Task Initialize_WithoutGit_ShowsGitMissingAndDoesNotScan()
     {

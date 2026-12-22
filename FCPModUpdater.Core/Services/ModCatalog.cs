@@ -82,6 +82,12 @@ public static class ModCatalog
 
     public const string ToolsRepoName = "FCP-Tools";
 
+    public static bool IsToolsMod(string? name, string? categoryId) =>
+        (string.Equals(name, ToolsRepoName, StringComparison.OrdinalIgnoreCase) &&
+         (string.IsNullOrEmpty(categoryId) || categoryId.Equals(ModCategories.FcpId, StringComparison.OrdinalIgnoreCase))) ||
+        (string.Equals(name, "ESCP-Tools", StringComparison.OrdinalIgnoreCase) &&
+         (string.IsNullOrEmpty(categoryId) || categoryId.Equals(ModCategories.EscpId, StringComparison.OrdinalIgnoreCase)));
+
     /// <summary>
     /// Branch holding the last build for an older game version: "rimworld-1.6", except FCP-Tools,
     /// whose 1.6 branch is "rimworld-1.6-snapshot" (FCP only; a null category is treated as FCP).
