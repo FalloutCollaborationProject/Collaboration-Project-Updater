@@ -16,6 +16,7 @@ public partial class UpdatesViewModel : ObservableObject
     private readonly SettingsStore _store;
     private readonly UpdateCheckService _updateCheck;
     private readonly bool _loading;
+    private string? _preparedVersion;
 
     public UpdatesViewModel(MainWindowViewModel shell, SettingsStore store, UpdateCheckService updateCheck)
     {
@@ -28,6 +29,19 @@ public partial class UpdatesViewModel : ObservableObject
         _includePrereleases = store.Current.EffectiveIncludePrereleases;
         _loading = false;
         RefreshLastCheck();
+    }
+
+    public ChangelogViewModel Notes => _shell.Changelog;
+
+    [RelayCommand]
+    private Task RequestUpdateAsync(string source)
+    {
+        if (AppUpdate == null || _shell.HasDialog) return Task.CompletedTask;
+        bool installer = source.EndsWith("Installer");
+        Func<Task> apply = installer ? GetInstallerAsync : UpdateNowAsync;
+        if (source.StartsWith("Page") && Notes.Changes.Entries.Count > 0) return apply();
+        _shell.Dialog = new UpdateConfirmation(_shell, installer, apply);
+        return Task.CompletedTask;
     }
 
     private IAppUpdater Updater => _shell.AppUpdater;
@@ -70,6 +84,7 @@ public partial class UpdatesViewModel : ObservableObject
 
     partial void OnAppUpdateChanged(UpdateCheckResult? value)
     {
+        _ = Notes.LoadAsync(value);
         _shell.UpdatesNav.Count = value is null ? "" : "1";
         if (value is null)
             CanUpdateInApp = false;
@@ -209,7 +224,8 @@ public partial class UpdatesViewModel : ObservableObject
             return;
         }
 
-        CanUpdateInApp = await Updater.PrepareAsync(includePrereleases) is not null;
+        _preparedVersion = await Updater.PrepareAsync(includePrereleases);
+        CanUpdateInApp = _preparedVersion is not null;
     }
 
     [RelayCommand]
@@ -228,11 +244,17 @@ public partial class UpdatesViewModel : ObservableObject
         IsUpdating = true;
         try
         {
+            // Notes arriving during the download have not been reviewed.
+            var target = Notes.Changes.Entries.Count > 0 && Notes.Changes.Target == _preparedVersion
+                ? _preparedVersion : null;
             await Updater.DownloadAsync(p => _shell.Post(() => UpdateProgress = p));
+            if (target != null)
+                Notes.MarkPending(target);
             Updater.ApplyAndRestart();
         }
         catch (Exception ex)
         {
+            Notes.MarkPending(null);
             UpdateError = $"Update failed: {ex.Message}";
         }
         finally

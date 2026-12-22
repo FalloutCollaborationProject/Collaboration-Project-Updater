@@ -38,10 +38,10 @@
 
           <WrapPanel ItemSpacing="10" LineSpacing="8" IsVisible="{Binding HasUpdate}">
             <Button Classes="primary" Padding="14,7" Content="Update now"
-                    Command="{Binding UpdateNowCommand}" IsVisible="{Binding ShowUpdateNow}" />
+                    Command="{Binding RequestUpdateCommand}" CommandParameter="PageUpdate" IsVisible="{Binding ShowUpdateNow}" />
             <Button Classes="primary" Padding="14,7" Content="Get the installer"
                     ToolTip.Tip="Switch to the installed version, which updates itself"
-                    Command="{Binding GetInstallerCommand}" IsVisible="{Binding ShowGetInstaller}" />
+                    Command="{Binding RequestUpdateCommand}" CommandParameter="PageInstaller" IsVisible="{Binding ShowGetInstaller}" />
             <Button Classes="outline" Padding="14,7" Content="Release page" Command="{Binding OpenReleasePageCommand}" />
           </WrapPanel>
 
@@ -65,12 +65,11 @@
       </Border>
 
       <!-- Release notes -->
-      <Border Classes="section" IsVisible="{Binding HasReleaseNotes}">
+      <Border Classes="section" IsVisible="{Binding HasUpdate}">
         <StackPanel Spacing="12">
           <TextBlock Classes="h2" Text="What's new" />
-          <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
-            <SelectableTextBlock FontSize="13" TextWrapping="Wrap" Text="{Binding ReleaseNotes}" />
-          </ScrollViewer>
+          <TextBlock Classes="sub" Text="{Binding Notes.Message}" IsVisible="{Binding !!Notes.Message.Length}" TextWrapping="Wrap" />
+          <c:ReleaseTimeline DataContext="{Binding Notes.Changes}" />
         </StackPanel>
       </Border>
 

@@ -138,7 +138,7 @@ public class UpdateCheckService(HttpClient httpClient)
         : null;
 
     /// <summary>The tag a dev build came from: "1.0.0-dev.4" → "1.0.0", "1.0.0-alpha.3.dev.4" → "1.0.0-alpha.3".</summary>
-    internal static string BuiltFromTag(string version) =>
+    public static string BuiltFromTag(string version) =>
         System.Text.RegularExpressions.Regex.Replace(version, @"[-.]dev\.\d+$", "");
 
     private static bool IsValidVersion(string version) =>
@@ -168,7 +168,7 @@ public class UpdateCheckService(HttpClient httpClient)
         return notes.Length == 0 ? null : notes;
     }
 
-    internal static int CompareVersions(string a, string b)
+    public static int CompareVersions(string a, string b)
     {
         var (coreA, labelA) = SplitVersion(a);
         var (coreB, labelB) = SplitVersion(b);

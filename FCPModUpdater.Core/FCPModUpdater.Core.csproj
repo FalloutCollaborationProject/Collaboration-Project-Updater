@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="FCPModUpdater.Tests" />
+    <EmbeddedResource Include="../CHANGELOG.md" LogicalName="CHANGELOG.md" />
     <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
   </ItemGroup>
 

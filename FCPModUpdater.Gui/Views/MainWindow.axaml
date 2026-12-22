@@ -141,6 +141,18 @@
                     </StackPanel>
                   </Grid>
                 </Button>
+                <Button Classes="nav" Classes.active="{Binding ChangelogNav.IsActive}" Command="{Binding ChangelogNav.GoCommand}" ToolTip.Tip="Changelog" AutomationProperties.Name="Changelog">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <c:Icon Classes="navicon" VerticalAlignment="Center" Data="{StaticResource IconChangelog}" />
+                    <TextBlock Grid.Column="1" Classes="navLabel" Text="Changelog" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="2" Classes="navBadge" VerticalAlignment="Center">
+                      <Border Classes="newBadge" Background="{DynamicResource Accent}" CornerRadius="8" Padding="6,1"
+                          VerticalAlignment="Center" IsVisible="{Binding Changelog.IsNew}" ToolTip.Tip="See what changed">
+                        <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Sunken}" Text="New" />
+                      </Border>
+                    </StackPanel>
+                  </Grid>
+                </Button>
                 <Button Classes="nav" Classes.active="{Binding SettingsNav.IsActive}" Command="{Binding SettingsNav.GoCommand}" ToolTip.Tip="Settings" AutomationProperties.Name="Settings">
                   <Grid ColumnDefinitions="Auto,*">
                     <c:Icon Classes="navicon" VerticalAlignment="Center" Data="{StaticResource IconSettings}" />

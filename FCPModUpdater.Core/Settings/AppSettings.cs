@@ -5,6 +5,10 @@ namespace FCPModUpdater.Settings;
 /// <summary>Values saved between runs, shared by the CLI and the GUI.</summary>
 public sealed record AppSettings
 {
+    public string? LastLaunchedVersion { get; init; }
+    public string? LastViewedChangelogVersion { get; init; }
+    public string? PendingUpdateVersion { get; init; }
+
     /// <summary>Saved RimWorld Mods folder. A <c>--directory</c> argument overrides it for that run.</summary>
     public string? ModsDirectory { get; init; }
 

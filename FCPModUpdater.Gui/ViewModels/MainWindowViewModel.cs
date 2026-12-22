@@ -16,6 +16,7 @@ public enum Page
     Convert,
     Versions,
     Updates,
+    Changelog,
     Settings,
     Attribution
 }
@@ -131,7 +132,8 @@ public partial class MainWindowViewModel : ObservableObject
         GitHubTokenProvider? tokens = null,
         Func<Task<(string? Version, string? ExecutablePath)>>? gitInfo = null,
         Func<string, Task<string?>>? probeGit = null,
-        IAppUpdater? appUpdater = null)
+        IAppUpdater? appUpdater = null,
+        IChangelogService? changelog = null)
     {
         AppUpdater = appUpdater ?? new NullAppUpdater();
         _probeGit = probeGit ?? GitService.ProbeAsync;
@@ -166,6 +168,8 @@ public partial class MainWindowViewModel : ObservableObject
         Attribution = new AttributionViewModel(url => Platform.OpenUrl(url));
         AttributionNav = new NavItemViewModel(Page.Attribution, "Attribution", "IconCopyright", Navigate);
         SettingsNav = new NavItemViewModel(Page.Settings, "Settings", "IconSettings", Navigate);
+        ChangelogNav = new NavItemViewModel(Page.Changelog, "Changelog", "IconChangelog", Navigate);
+        Changelog = new ChangelogViewModel(this, _settings, changelog);
         Updates = new UpdatesViewModel(this, _settings, updateCheck);
 
         _currentPage = Installed;
@@ -186,6 +190,8 @@ public partial class MainWindowViewModel : ObservableObject
     public InstallViewModel Install { get; }
     public VersionsViewModel Versions { get; }
     public SettingsViewModel Settings { get; }
+    public ChangelogViewModel Changelog { get; }
+    public NavItemViewModel ChangelogNav { get; }
     public UpdatesViewModel Updates { get; }
 
     /// <summary>How many mods an update batch runs at once (see <see cref="ParallelRunner"/>).</summary>
@@ -256,7 +262,7 @@ public partial class MainWindowViewModel : ObservableObject
     public bool HasModsDirectory => ModsDirectory is not null;
     public bool IsOnSettings => CurrentPage == Settings;
     /// <summary>Settings and Updates work without a Mods folder.</summary>
-    private bool IsOnStandalonePage => IsOnSettings || CurrentPage == Updates || CurrentPage == Attribution;
+    private bool IsOnStandalonePage => IsOnSettings || CurrentPage == Changelog || CurrentPage == Updates || CurrentPage == Attribution;
     public bool ShowPage => !GitMissing && (HasModsDirectory || IsOnStandalonePage);
     public bool ShowChooseFolder => !GitMissing && ModsDirectory is null && !IsOnStandalonePage;
 
@@ -521,6 +527,10 @@ public partial class MainWindowViewModel : ObservableObject
             case Page.Versions:
                 CurrentPage = Versions;
                 break;
+            case Page.Changelog:
+                Changelog.Open();
+                CurrentPage = Changelog;
+                break;
             case Page.Updates:
                 CurrentPage = Updates;
                 Updates.RefreshLastCheck();
@@ -547,12 +557,14 @@ public partial class MainWindowViewModel : ObservableObject
             : CurrentPage == Versions ? Page.Versions
             : CurrentPage == Attribution ? Page.Attribution
             : CurrentPage == Settings ? Page.Settings
+            : CurrentPage == Changelog ? Page.Changelog
             : CurrentPage == Updates ? Page.Updates
             : Install.IsConvert ? Page.Convert
             : Page.Install;
 
         foreach (NavItemViewModel item in NavItems)
             item.IsActive = item.Page == active;
+        ChangelogNav.IsActive = active == Page.Changelog;
         UpdatesNav.IsActive = active == Page.Updates;
         AttributionNav.IsActive = active == Page.Attribution;
         SettingsNav.IsActive = active == Page.Settings;

@@ -28,4 +28,7 @@
   <StreamGeometry x:Key="IconFolder">M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z</StreamGeometry>
 
   <StreamGeometry x:Key="IconCopyright">M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0 M15 9a4.25 4.25 0 1 0 0 6</StreamGeometry>
+  <StreamGeometry x:Key="IconChangelog">M4 3h16v18H4z M8 8h8 M8 12h8 M8 16h5</StreamGeometry>
+  <StreamGeometry x:Key="IconAdded">M5 12H19 M12 5V19</StreamGeometry>
+  <StreamGeometry x:Key="IconRemoved">M5 12H19</StreamGeometry>
 </ResourceDictionary>

@@ -54,7 +54,8 @@ public class App : Application
             post,
             settings: sp.GetRequiredService<SettingsStore>(),
             tokens: sp.GetRequiredService<GitHubTokenProvider>(),
-            appUpdater: sp.GetRequiredService<IAppUpdater>()));
+            appUpdater: sp.GetRequiredService<IAppUpdater>(),
+            changelog: sp.GetRequiredService<IChangelogService>()));
 
         return services.BuildServiceProvider();
     }

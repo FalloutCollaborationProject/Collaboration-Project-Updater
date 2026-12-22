@@ -6,6 +6,9 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ## [Unreleased]
 
+### Added
+- Browse desktop release history in Changelog and review changes before updating.
+
 ### Changed
 - Desktop mod lists show FCP-Tools and ESCP-Tools first in their categories with a Core badge.
 

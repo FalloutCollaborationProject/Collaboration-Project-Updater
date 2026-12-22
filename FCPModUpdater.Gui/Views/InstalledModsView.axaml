@@ -63,10 +63,10 @@
         </WrapPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
           <Button Classes="primary" FontSize="13" Padding="12,4" Content="Update now"
-                  Command="{Binding UpdateNowCommand}" IsVisible="{Binding ShowUpdateNow}" />
+                  Command="{Binding RequestUpdateCommand}" CommandParameter="BannerUpdate" IsVisible="{Binding ShowUpdateNow}" />
           <Button Classes="link" FontSize="13" FontWeight="SemiBold" Content="Get the installer"
                   ToolTip.Tip="Switch to the installed version, which updates itself"
-                  Command="{Binding GetInstallerCommand}" IsVisible="{Binding ShowGetInstaller}" />
+                  Command="{Binding RequestUpdateCommand}" CommandParameter="BannerInstaller" IsVisible="{Binding ShowGetInstaller}" />
           <Button Classes="link" FontSize="13" FontWeight="SemiBold" Content="Details"
                   ToolTip.Tip="Release notes and update options" Command="{Binding ShowDetailsCommand}" />
         </StackPanel>

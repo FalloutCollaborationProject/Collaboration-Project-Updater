@@ -27,6 +27,7 @@ public static class ServiceCollectionExtensions
                 return new GitHubApiService(client, sp.GetRequiredService<SettingsStore>());
             })
             .AddHttpMessageHandler<GitHubAuthHandler>();
+        services.AddHttpClient<IChangelogService, ChangelogService>();
         services.AddHttpClient<UpdateCheckService>(ConfigureGitHubClient)
             .AddHttpMessageHandler<GitHubAuthHandler>();
 

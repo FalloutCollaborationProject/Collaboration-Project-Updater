@@ -1,6 +1,7 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FCPModUpdater.Gui.ViewModels"
+             xmlns:c="using:FCPModUpdater.Gui.Controls"
              xmlns:views="using:FCPModUpdater.Gui.Views"
              x:Class="FCPModUpdater.Gui.App"
              RequestedThemeVariant="Dark">
@@ -26,6 +27,44 @@
     <DataTemplate DataType="vm:InstallViewModel"><views:InstallView /></DataTemplate>
     <DataTemplate DataType="vm:VersionsViewModel"><views:VersionsView /></DataTemplate>
     <DataTemplate DataType="vm:SettingsViewModel"><views:SettingsView /></DataTemplate>
+    <DataTemplate DataType="vm:ChangelogViewModel" x:DataType="vm:ChangelogViewModel">
+      <Panel>
+        <Border Classes="frostPanel" IsHitTestVisible="False" />
+        <ScrollViewer>
+          <StackPanel Margin="32,24,32,40" Spacing="20">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="h1" Text="Changelog" />
+              <TextBlock Classes="sub" Text="Release history for Collaboration Project Updater." />
+              <TextBlock Classes="sub" Text="{Binding Message}" IsVisible="{Binding !!Message.Length}" TextWrapping="Wrap" />
+            </StackPanel>
+            <c:ReleaseTimeline DataContext="{Binding History}" />
+            <Button Classes="outline" Command="{Binding OlderCommand}" Content="Earlier releases on GitHub" />
+          </StackPanel>
+        </ScrollViewer>
+      </Panel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:UpdateConfirmation" x:DataType="vm:UpdateConfirmation">
+      <Border Classes="dialog" MaxWidth="760" MaxHeight="720" VerticalAlignment="Center">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <TextBlock Classes="h1" Margin="24,22,24,12" Text="Review update" />
+          <ScrollViewer Grid.Row="1" Margin="24,0,24,20">
+            <StackPanel Spacing="12">
+              <TextBlock Text="{Binding Updates.BannerTitle}" Classes="h2" />
+              <TextBlock Classes="sub" Text="{Binding Updates.Notes.Message}" IsVisible="{Binding !!Updates.Notes.Message.Length}" TextWrapping="Wrap" />
+              <c:ReleaseTimeline DataContext="{Binding Updates.Notes.Changes}" />
+              <Button Classes="outline" Command="{Binding Updates.OpenReleasePageCommand}" Content="Release page" />
+            </StackPanel>
+          </ScrollViewer>
+          <Border Grid.Row="2" Background="{StaticResource Window}" BorderBrush="{StaticResource Line}"
+                  BorderThickness="0,1,0,0" Padding="24,14">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+              <Button Classes="outline" IsCancel="True" Command="{Binding CancelCommand}" Content="Cancel" />
+              <Button Classes="primary" Command="{Binding ConfirmCommand}" Content="{Binding Label}" />
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Border>
+    </DataTemplate>
     <DataTemplate DataType="vm:UpdatesViewModel"><views:UpdatesView /></DataTemplate>
     <DataTemplate DataType="vm:OperationDialogViewModel"><views:OperationDialogView /></DataTemplate>
     <DataTemplate DataType="vm:OptionalModsDialogViewModel"><views:OptionalModsDialogView /></DataTemplate>
