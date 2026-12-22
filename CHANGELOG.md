@@ -6,6 +6,8 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-23
+
 ### Added
 - Browse desktop release history in Changelog and review changes before updating.
 
