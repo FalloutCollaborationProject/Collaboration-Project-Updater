@@ -12,6 +12,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Directory.Build.targets uses git describe to find the latest reachable release tag.
+          fetch-depth: 0
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
