@@ -6,6 +6,8 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ## [Unreleased]
 
+## [1.4.0-alpha.1] - 2026-12-29
+
 ### Fixed
 - Keep the original mod if cloning, listing branches or selecting the game branch fails. Report leftover conversion folders separately.
 - Show Git comparison errors in the desktop app and return a failing exit code from the update command when verification fails.
