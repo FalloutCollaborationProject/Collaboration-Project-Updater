@@ -32,18 +32,65 @@ public class ModDiscoveryService : IModDiscoveryService
         }
 
         RepositoryCatalog catalog = await _gitHubApiService.GetCatalogAsync(refresh, ct);
-        IReadOnlyList<RemoteRepo> orgRepos = catalog.Repositories;
+        var (gameVersion, source) = GameVersionService.Resolve(modsDirectory, _settings?.Current);
+        var snapshot = new ModScanResult(modsDirectory, gameVersion, source, [], catalog, default)
+        {
+            Categories = GetCategories().ToArray()
+        };
+        var mods = await InspectAsync(snapshot, Directory.GetDirectories(modsDirectory), [], progress, ct);
+        return snapshot with { Mods = mods, CompletedAt = DateTimeOffset.UtcNow };
+    }
+
+    private IReadOnlyList<ModCategory> GetCategories()
+    {
         IReadOnlyList<ModCategory> categories = _gitHubApiService.Categories ?? [];
-        if (categories.Count == 0)
-            categories = ModCategories.Effective(_settings?.Current);
+        return categories.Count == 0 ? ModCategories.Effective(_settings?.Current) : categories;
+    }
+
+    public async Task<ModScanResult> RefreshModsAsync(ModScanResult current,
+        IReadOnlyList<ModOperationResult> operations, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        var (version, source) = GameVersionService.Resolve(current.Directory, _settings?.Current);
+        if (!Directory.Exists(current.Directory) || version != current.GameVersion || source != current.VersionSource ||
+            !current.Categories.SequenceEqual(GetCategories()) || operations.Any(op => op.RequiresFullScan))
+            return await DiscoverModsAsync(current.Directory, ct: ct);
+
+        StringComparer comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(current.Directory));
+        var changed = new Dictionary<string, ModOperationResult>(comparer);
+        foreach (ModOperationResult operation in operations)
+        {
+            if (operation.Change == ModChangeKind.None)
+                continue;
+
+            string path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(operation.Path));
+            if (!comparer.Equals(Path.GetDirectoryName(path), root))
+                return await DiscoverModsAsync(current.Directory, ct: ct);
+            changed[path] = operation;
+        }
+
+        if (changed.Count == 0)
+            return current;
+
+        var unchanged = current.Mods.Where(mod => !changed.ContainsKey(Path.GetFullPath(mod.Path)));
+        var directories = changed.Keys.Where(Directory.Exists).ToArray();
+        var mods = await InspectAsync(current, directories, unchanged, null, ct);
+        // CompletedAt represents the last full scan, including remote checks for every mod.
+        return current with { Mods = mods };
+    }
+
+    private async Task<IReadOnlyList<InstalledMod>> InspectAsync(ModScanResult snapshot,
+        string[] directories, IEnumerable<InstalledMod> unchanged, IProgress<string>? progress, CancellationToken ct)
+    {
+        IReadOnlyList<RemoteRepo> orgRepos = snapshot.Catalog.Repositories;
+        IReadOnlyList<ModCategory> categories = snapshot.Categories;
         var orgRepoNames = orgRepos.Select(r => r.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var reposByName = orgRepos
             .GroupBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-        var (gameVersion, source) = GameVersionService.Resolve(modsDirectory, _settings?.Current);
-        var directories = Directory.GetDirectories(modsDirectory);
-        var mods = new ConcurrentBag<InstalledMod>();
+        var mods = new ConcurrentBag<InstalledMod>(unchanged);
 
         await Parallel.ForEachAsync(directories,
             new ParallelOptions { MaxDegreeOfParallelism = 12, CancellationToken = ct },
@@ -52,7 +99,7 @@ public class ModDiscoveryService : IModDiscoveryService
                 var folderName = Path.GetFileName(dir);
                 progress?.Report($"Scanning: {folderName}");
 
-                InstalledMod? mod = await AnalyzeModDirectoryAsync(dir, folderName, orgRepoNames, categories, gameVersion, token);
+                InstalledMod? mod = await AnalyzeModDirectoryAsync(dir, folderName, orgRepoNames, categories, snapshot.GameVersion, token);
                 if (mod != null)
                 {
                     var urlCategory = ModCategories.FindByRemoteUrl(categories, mod.RemoteUrl)?.Id;
@@ -65,8 +112,7 @@ public class ModDiscoveryService : IModDiscoveryService
                 }
             });
 
-        return new ModScanResult(modsDirectory, gameVersion, source, mods.OrderBy(m => m.Name).ToArray(),
-            catalog, DateTimeOffset.UtcNow);
+        return mods.OrderBy(m => m.Name).ToArray();
     }
 
     private async Task<InstalledMod?> AnalyzeModDirectoryAsync(
@@ -192,7 +238,7 @@ public class ModDiscoveryService : IModDiscoveryService
                 FetchError = fetchResult is { Success: false } ? fetchResult : null
             };
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return new InstalledMod
             {

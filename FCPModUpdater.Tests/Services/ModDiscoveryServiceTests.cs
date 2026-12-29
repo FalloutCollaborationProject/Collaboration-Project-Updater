@@ -102,6 +102,52 @@ public class DiscoverModsAsyncTests : IDisposable
     }
 
     [Fact]
+    public async Task RefreshInspectsOnlyExistingChangedTargetsAndReusesCatalog()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        CreateModFolder("Keep");
+        CreateModFolder("Remove");
+        var catalog = new RepositoryCatalog([MakeRepo("Keep"), MakeRepo("Remove"), MakeRepo("Added")]);
+        _gitHubApiService.GetCatalogAsync(false, ct).Returns(catalog);
+        ModScanResult original = await _service.DiscoverModsAsync(_tempDir, ct: ct);
+        _gitService.ClearReceivedCalls();
+        string added = Path.Combine(_tempDir, "Added");
+        string removed = Path.Combine(_tempDir, "Remove");
+        Directory.Delete(removed);
+        CreateModFolder("Added");
+        ModScanResult next = await _service.RefreshModsAsync(original,
+        [
+            ModOperationResult.Done(added, ModChangeKind.Added),
+            ModOperationResult.Done(added),
+            ModOperationResult.Done(removed, ModChangeKind.Removed),
+            ModOperationResult.Failed(original.Mods[0].Path, "cancelled", ModChangeKind.None)
+        ], ct);
+        Assert.Equal(["Added", "Keep"], next.Mods.Select(m => m.Name));
+        Assert.Same(original.Mods[0], next.Mods[1]);
+        Assert.Same(catalog, next.Catalog);
+        Assert.Equal(original.CompletedAt, next.CompletedAt);
+        await _gitHubApiService.Received(1).GetCatalogAsync(false, ct);
+        await _gitService.Received(1).IsGitRepositoryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _gitService.Received().IsGitRepositoryAsync(added, Arg.Any<CancellationToken>());
+        Assert.Same(next, await _service.RefreshModsAsync(next, [], ct));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RefreshFallsBackForUnknownScopeOrOutsidePath(bool outside)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        _gitHubApiService.GetCatalogAsync(false, ct).Returns(new RepositoryCatalog([]));
+        ModScanResult snapshot = await _service.DiscoverModsAsync(_tempDir, ct: ct);
+        var change = ModOperationResult.Done(outside ? Path.GetTempPath() : Path.Combine(_tempDir, "mod"))
+            with { RequiresFullScan = !outside };
+        await _service.RefreshModsAsync(snapshot, [change], ct);
+        await _gitHubApiService.Received(2).GetCatalogAsync(false, ct);
+        await _gitService.DidNotReceiveWithAnyArgs().IsGitRepositoryAsync(default!, ct);
+    }
+
+    [Fact]
     public async Task NonExistentDirectory_ReturnsEmpty()
     {
         CancellationToken token = TestContext.Current.CancellationToken;

@@ -8,4 +8,7 @@ public sealed record ModScanResult(
     GameVersionSource VersionSource,
     IReadOnlyList<InstalledMod> Mods,
     RepositoryCatalog Catalog,
-    DateTimeOffset CompletedAt);
+    DateTimeOffset CompletedAt)
+{
+    public IReadOnlyList<ModCategory> Categories { get; init; } = [];
+}
