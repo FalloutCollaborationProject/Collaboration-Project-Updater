@@ -1,3 +1,4 @@
+using FCPModUpdater.Services;
 using Spectre.Console;
 
 namespace FCPModUpdater.UI;
@@ -45,14 +46,14 @@ public static class ProgressReporter
             });
     }
 
-    public static async Task<IReadOnlyList<(string Name, bool Success, string? Error)>> WithBatchProgressAsync<T>(
+    public static async Task<IReadOnlyList<ModOperationResult>> WithBatchProgressAsync<T>(
         string description,
         IReadOnlyList<T> items,
-        Func<T, string> nameSelector,
-        Func<T, IProgress<double>, Task<Services.ModOperationResult>> action,
-        int maxParallelism = 1)
+        Func<T, string> target,
+        Func<T, IProgress<double>, Task<ModOperationResult>> action,
+        int maxParallelism = 1, bool switchBranches = false)
     {
-        IReadOnlyList<BatchResult> results = [];
+        IReadOnlyList<ModOperationResult> results = [];
 
         await AnsiConsole.Progress()
             .Columns(
@@ -66,36 +67,26 @@ public static class ProgressReporter
 
                 // Rows are created up front so their order stays stable while items finish out of order.
                 var rows = items
-                    .Select(item => (Name: nameSelector(item), Task: ctx.AddTask($"  {Markup.Escape(nameSelector(item))}")))
+                    .Select(item => (Name: Path.GetFileName(target(item)), Task: ctx.AddTask($"  {Markup.Escape(Path.GetFileName(target(item)))}")))
                     .ToList();
 
-                results = await FCPModUpdater.Services.ParallelRunner.RunAsync(items, maxParallelism,
-                    async (item, i, _) =>
+                results = await ModBatch.RunAsync(items, target, maxParallelism,
+                    async (item, i) =>
                     {
                         var (name, itemTask) = rows[i];
                         var progress = new DirectProgress(p => itemTask.Value = Math.Max(itemTask.Value, p));
 
-                        BatchResult result;
-                        try
-                        {
-                            var (success, error) = await action(item, progress);
-                            result = new BatchResult(name, success, error);
-                        }
-                        catch (Exception ex) when (ex is not OperationCanceledException)
-                        {
-                            result = new BatchResult(name, false, ex.Message);
-                        }
-
+                        ModOperationResult result = await action(item, progress);
                         itemTask.Value = 100;
                         itemTask.Description = result.Success
                             ? $"  [green]{Markup.Escape(name)}[/]"
                             : $"  [red]{Markup.Escape(name)}[/]";
                         overallTask.Increment(1);
                         return result;
-                    });
+                    }, switchBranches);
             });
 
-        return results.Select(r => (r.Name, r.Success, r.Error)).ToList();
+        return results;
     }
 
     /// <summary>Applies values on the reporting thread; Progress&lt;T&gt; would post them after the item finished.</summary>
@@ -103,6 +94,4 @@ public static class ProgressReporter
     {
         public void Report(double value) => apply(value);
     }
-
-    private record BatchResult(string Name, bool Success, string? Error);
 }

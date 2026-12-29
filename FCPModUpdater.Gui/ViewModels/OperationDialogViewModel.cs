@@ -261,27 +261,20 @@ public partial class OperationDialogViewModel : ObservableObject
 
         try
         {
-            // Updates, installs and migrations each work in their own folder, so they run side by side;
-            // two items with the same folder (same repo name in two categories) run one at a time.
-            var targetsDistinct = Items.Select(i => i.Target).Distinct(StringComparer.OrdinalIgnoreCase).Count() == Items.Count;
-            var parallelism = Kind != OperationKind.SwitchBranch && targetsDistinct
-                ? ParallelRunner.ResolveParallelism(Items.Count, _shell.UpdateParallelism)
-                : 1;
-
-            // Continuations resume on the UI thread, so item state is only touched there.
-            await ParallelRunner.RunAsync(Items.ToList(), parallelism, async (item, _, _) =>
+            Results = await ModBatch.RunAsync(Items.ToList(), item => item.Target, _shell.UpdateParallelism,
+                async (item, _) =>
             {
                 if (_cancelRemaining)
                 {
                     item.State = ItemState.Skipped;
                     item.ResultText = "Skipped";
-                    return true;
+                    return new ModOperationResult(item.Target, ModOperationStatus.Skipped, ModChangeKind.None);
                 }
 
-                await RunItemAsync(item);
+                ModOperationResult result = await RunItemAsync(item);
                 UpdateOverall();
-                return true;
-            });
+                return result;
+            }, switchBranches: Kind == OperationKind.SwitchBranch);
         }
         finally
         {
@@ -293,7 +286,9 @@ public partial class OperationDialogViewModel : ObservableObject
         Step = OperationStep.Results;
     }
 
-    private async Task RunItemAsync(OperationItemViewModel item)
+    internal IReadOnlyList<ModOperationResult> Results { get; private set; } = [];
+
+    private async Task<ModOperationResult> RunItemAsync(OperationItemViewModel item)
     {
         item.State = ItemState.Running;
 
@@ -305,8 +300,7 @@ public partial class OperationDialogViewModel : ObservableObject
             UpdateOverall();
         }, _shell.Post);
 
-        bool success;
-        string? error;
+        ModOperationResult result;
 
         try
         {
@@ -315,8 +309,8 @@ public partial class OperationDialogViewModel : ObservableObject
                 case OperationKind.Update:
                 {
                     var before = item.Mod!.CurrentCommit?.ShortHash;
-                    (success, error) = await Task.Run(() => _shell.Operations.UpdateAsync(item.Mod, progress));
-                    if (success)
+                    result = await Task.Run(() => _shell.Operations.UpdateAsync(item.Mod, progress));
+                    if (result.Success)
                     {
                         GitCommitInfo? after = await _git.GetCurrentCommitAsync(item.Target);
                         item.ResultText = before is not null && after is not null
@@ -331,37 +325,36 @@ public partial class OperationDialogViewModel : ObservableObject
                     break;
                 }
                 case OperationKind.Install:
-                    (success, error) = await Task.Run(() =>
+                    result = await Task.Run(() =>
                         _shell.Operations.InstallAsync(item.Repo!, _shell.ModsDirectory!, progress, _shell.GameVersion));
-                    if (success) item.ResultText = "✓ Installed";
+                    if (result.Success) item.ResultText = "✓ Installed";
                     else item.CommandLine = $"$ git clone {item.Repo!.CloneUrl} · in Mods";
                     break;
                 case OperationKind.SwitchBranch:
-                    (success, error) = await Task.Run(() => _shell.Operations.SwitchToVersionBranchAsync(item.Mod!));
-                    if (success) item.ResultText = $"✓ On {item.Mod!.VersionBranch}";
+                    result = await Task.Run(() => _shell.Operations.SwitchToVersionBranchAsync(item.Mod!));
+                    if (result.Success) item.ResultText = $"✓ On {item.Mod!.VersionBranch}";
                     else item.CommandLine = $"$ git checkout {item.Mod!.VersionBranch} · in {FolderOf(item)}";
                     break;
                 default:
-                    (success, error) = await Task.Run(() =>
+                    result = await Task.Run(() =>
                         _shell.Operations.ConvertToGitAsync(item.Mod!, progress, _shell.GameVersion));
-                    if (success)
+                    if (result.Success)
                     {
-                        item.ResultText = error is null ? "✓ Migrated to Git" : "✓ Migrated to Git with a cleanup warning";
-                        item.Error = error;
+                        item.ResultText = result.Warning is null ? "✓ Migrated to Git" : "✓ Migrated to Git with a cleanup warning";
+                        item.Error = result.Warning;
                     }
                     break;
             }
         }
         catch (Exception ex)
         {
-            success = false;
-            error = ex.Message;
+            result = ModOperationResult.Failed(item.Target, ex.Message) with { RequiresFullScan = true };
         }
 
         // Let queued progress callbacks land before the final state is written.
         await _log.FlushAsync();
 
-        if (success)
+        if (result.Success)
         {
             item.Percent = 100;
             item.State = ItemState.Done;
@@ -370,8 +363,9 @@ public partial class OperationDialogViewModel : ObservableObject
         {
             item.State = ItemState.Failed;
             item.ResultText = "✗ Failed";
-            item.Error = error ?? "Unknown error";
+            (_, item.Error) = result;
         }
+        return result;
     }
 
     private static string FolderOf(OperationItemViewModel item) => $"Mods/{Path.GetFileName(item.Target)}";

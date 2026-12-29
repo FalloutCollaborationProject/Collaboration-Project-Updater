@@ -1,3 +1,4 @@
+using FCPModUpdater.Services;
 using FCPModUpdater.Models;
 using Spectre.Console;
 
@@ -163,7 +164,7 @@ public static class ModTableRenderer
         return found;
     }
 
-    public static void RenderUpdateSummary(IReadOnlyList<(string Name, bool Success, string? Error)> results)
+    public static void RenderUpdateSummary(IReadOnlyList<ModOperationResult> results)
     {
         AnsiConsole.WriteLine();
 
@@ -174,8 +175,10 @@ public static class ModTableRenderer
             .AddColumn("[bold]Mod[/]")
             .AddColumn("[bold]Result[/]");
 
-        foreach (var (name, success, error) in results)
+        foreach (ModOperationResult operation in results)
         {
+            string name = Path.GetFileName(operation.Path);
+            var (success, error) = operation;
             var result = success
                 ? "[green]✓ Updated[/]"
                 : $"[red]✗ Failed: {Markup.Escape(error ?? "Unknown error")}[/]";

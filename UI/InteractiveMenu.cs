@@ -249,9 +249,9 @@ public class InteractiveMenu
         var results = await ProgressReporter.WithBatchProgressAsync(
             "Updating mods",
             selected.ToList(),
-            mod => mod.Name,
+            mod => mod.Path,
             async (mod, progress) => await operations.UpdateAsync(mod, progress, ct),
-            ResolveParallelism(selected.Count));
+            UpdateParallelism);
 
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
@@ -261,9 +261,8 @@ public class InteractiveMenu
     }
 
     /// <summary>How many items of a batch run at once, from the saved parallelism setting.</summary>
-    private int ResolveParallelism(int itemCount) =>
-        ParallelRunner.ResolveParallelism(itemCount,
-            _settingsStore?.Current.EffectiveUpdateParallelism ?? AppSettings.DefaultUpdateParallelism);
+    private int UpdateParallelism =>
+        _settingsStore?.Current.EffectiveUpdateParallelism ?? AppSettings.DefaultUpdateParallelism;
 
     private async Task<bool> HandleInstallAsync(CancellationToken ct)
     {
@@ -319,13 +318,10 @@ public class InteractiveMenu
         var results = await ProgressReporter.WithBatchProgressAsync(
             "Installing mods",
             selectedRepos.ToList(),
-            repo => repo.Name,
+            repo => Path.Combine(_modsDirectory, repo.Name),
             async (repo, progress) =>
                 await operations.InstallAsync(repo, _modsDirectory, progress, GameVersion, ct),
-            // The same repo name in two categories would clone into one folder: keep those one at a time.
-            selectedRepos.Select(r => r.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == selectedRepos.Count
-                ? ResolveParallelism(selectedRepos.Count)
-                : 1);
+            UpdateParallelism);
 
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
@@ -383,13 +379,7 @@ public class InteractiveMenu
             return false;
         }
 
-        var results = new List<(string Name, bool Success, string? Error)>();
-
-        foreach (InstalledMod mod in selected)
-        {
-            var (success, error) = operations.Uninstall(mod);
-            results.Add((mod.Name, success, error));
-        }
+        var results = selected.Select(operations.Uninstall).ToList();
 
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
@@ -434,10 +424,10 @@ public class InteractiveMenu
         var results = await ProgressReporter.WithBatchProgressAsync(
             description: "Converting mods to Git",
             items: selected.ToList(),
-            nameSelector: mod => mod.Name,
+            target: mod => mod.Path,
             action: async (mod, progress) =>
                 await operations.ConvertToGitAsync(mod, progress, GameVersion, ct),
-            maxParallelism: ResolveParallelism(selected.Count));
+            maxParallelism: UpdateParallelism);
 
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
@@ -545,8 +535,8 @@ public class InteractiveMenu
         var results = await ProgressReporter.WithBatchProgressAsync(
             "Switching branches",
             selected,
-            mod => mod.Name,
-            async (mod, _) => await operations.SwitchToVersionBranchAsync(mod, ct));
+            mod => mod.Path,
+            async (mod, _) => await operations.SwitchToVersionBranchAsync(mod, ct), switchBranches: true);
 
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();

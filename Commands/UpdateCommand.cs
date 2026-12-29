@@ -73,10 +73,9 @@ public class UpdateCommand(
             var results = await ProgressReporter.WithBatchProgressAsync(
                 "Updating mods",
                 updateableMods,
-                installedMod => installedMod.Name,
+                installedMod => installedMod.Path,
                 async (mod, progress) => await operations.UpdateAsync(mod, progress, ct),
-                ParallelRunner.ResolveParallelism(updateableMods.Count,
-                    settings.Parallel ?? settingsStore.Current.EffectiveUpdateParallelism));
+                settings.Parallel ?? settingsStore.Current.EffectiveUpdateParallelism);
 
             ModTableRenderer.RenderUpdateSummary(results);
 
