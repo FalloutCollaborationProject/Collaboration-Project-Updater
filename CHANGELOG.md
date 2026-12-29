@@ -6,6 +6,9 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ## [Unreleased]
 
+### Fixed
+- Keep the original mod if cloning or selecting its game branch fails during conversion.
+
 ## [1.3.1] - 2026-12-23
 
 ### Added

@@ -76,16 +76,56 @@ public static class ModOperations
         if (repo == null)
             return (Success: false, Error: "Repository not found");
 
+        string path = Path.TrimEndingDirectorySeparator(mod.Path);
+        string staging = $"{path}.clone-{Guid.NewGuid():N}";
         try
         {
-            GitService.DeleteDirectory(mod.Path);
-            var result = await gitService.CloneAsync(repo.CloneUrl, mod.Path, percentProgress: progress, ct: ct);
-            return result.Success ? await UseVersionBranchAsync(gitService, repo.Name, repo.CategoryId, mod.Path, gameVersion, ct) : result;
+            var result = await gitService.CloneAsync(repo.CloneUrl, staging, percentProgress: progress, ct: ct);
+            ct.ThrowIfCancellationRequested();
+            if (!result.Success)
+                return result;
+
+            result = await UseVersionBranchAsync(gitService, repo.Name, repo.CategoryId, staging, gameVersion, ct);
+            ct.ThrowIfCancellationRequested();
+            if (!result.Success)
+                return result;
+
+            ReplaceDirectory(path, staging);
+            return (true, null);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return (Success: false, Error: ex.Message);
+            return (false, ex.Message);
         }
+        finally
+        {
+            if (Directory.Exists(staging))
+                GitService.DeleteDirectory(staging);
+        }
+    }
+
+    internal static void ReplaceDirectory(string path, string staging)
+    {
+        string backup = $"{path}.backup-{Guid.NewGuid():N}";
+        Directory.Move(path, backup);
+        try
+        {
+            Directory.Move(staging, path);
+        }
+        catch (Exception replacementError)
+        {
+            try
+            {
+                Directory.Move(backup, path);
+            }
+            catch (Exception restoreError)
+            {
+                throw new IOException($"Replacement and recovery failed. Original retained at {backup}",
+                    new AggregateException(replacementError, restoreError));
+            }
+            throw;
+        }
+        GitService.DeleteDirectory(backup);
     }
 
     /// <summary>
