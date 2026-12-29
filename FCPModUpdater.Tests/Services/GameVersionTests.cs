@@ -170,11 +170,14 @@ public sealed class VersionBranchIntegrationTests : IDisposable
     private async Task<InstalledMod> ScanAsync()
     {
         var gitHub = Substitute.For<IGitHubApiService>();
-        gitHub.GetOrganizationReposAsync(Arg.Any<CancellationToken>()).Returns(
-            [new RemoteRepo("FCP-Test", _origin, "main", null, "", [])]);
+        gitHub.GetCatalogAsync(false, Arg.Any<CancellationToken>()).Returns(new RepositoryCatalog(
+            [new RemoteRepo("FCP-Test", _origin, "main", null, "", [])]));
         var service = new ModDiscoveryService(_git, gitHub, SettingsStore.InMemory());
-        IReadOnlyList<InstalledMod> mods = await service.DiscoverModsAsync(_mods, ct: TestContext.Current.CancellationToken);
-        return Assert.Single(mods);
+        ModScanResult scan = await service.DiscoverModsAsync(_mods, ct: TestContext.Current.CancellationToken);
+        Assert.Equal(_mods, scan.Directory);
+        Assert.Single(scan.Catalog.Repositories);
+        await gitHub.Received(1).GetCatalogAsync(false, TestContext.Current.CancellationToken);
+        return Assert.Single(scan.Mods);
     }
 
     [Fact]

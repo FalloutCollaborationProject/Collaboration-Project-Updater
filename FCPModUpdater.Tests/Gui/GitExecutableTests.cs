@@ -56,7 +56,7 @@ public sealed class GitExecutableTests : IDisposable
             Assert.False(shell.GitMissing);
             Assert.Null(shell.Dialog);
             await _f.Discovery.ReceivedWithAnyArgs()
-                .DiscoverModsAsync(default!, default, TestContext.Current.CancellationToken);
+                .DiscoverModsAsync(default!, default, false, TestContext.Current.CancellationToken);
         }
         finally
         {

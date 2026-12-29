@@ -105,7 +105,7 @@ public class DiscoverModsAsyncTests : IDisposable
     public async Task NonExistentDirectory_ReturnsEmpty()
     {
         CancellationToken token = TestContext.Current.CancellationToken;
-        IReadOnlyList<InstalledMod> result = await _service.DiscoverModsAsync("/nonexistent/path/xyz", ct: token);
+        IReadOnlyList<InstalledMod> result = (await _service.DiscoverModsAsync("/nonexistent/path/xyz", ct: token)).Mods;
         Assert.Empty(result);
     }
 
@@ -114,12 +114,12 @@ public class DiscoverModsAsyncTests : IDisposable
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         CreateModFolder("FCP-Weapons");
-        _gitHubApiService.GetOrganizationReposAsync(Arg.Any<CancellationToken>())
-            .Returns([MakeRepo("FCP-Weapons")]);
+        _gitHubApiService.GetCatalogAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new RepositoryCatalog([MakeRepo("FCP-Weapons")]));
         _gitService.IsGitRepositoryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(false);
 
-        IReadOnlyList<InstalledMod> result = await _service.DiscoverModsAsync(_tempDir, ct: token);
+        IReadOnlyList<InstalledMod> result = (await _service.DiscoverModsAsync(_tempDir, ct: token)).Mods;
 
         Assert.Single(result);
         Assert.Equal("FCP-Weapons", result[0].Name);
@@ -132,12 +132,12 @@ public class DiscoverModsAsyncTests : IDisposable
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         CreateModFolder("FCP-Weapons-main");
-        _gitHubApiService.GetOrganizationReposAsync(Arg.Any<CancellationToken>())
-            .Returns([MakeRepo("FCP-Weapons") with { Topics = ["rimworld-mod", ModCatalog.NotRecommendedTopic] }]);
+        _gitHubApiService.GetCatalogAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new RepositoryCatalog([MakeRepo("FCP-Weapons") with { Topics = ["rimworld-mod", ModCatalog.NotRecommendedTopic] }]));
         _gitService.IsGitRepositoryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(false);
 
-        IReadOnlyList<InstalledMod> result = await _service.DiscoverModsAsync(_tempDir, ct: token);
+        IReadOnlyList<InstalledMod> result = (await _service.DiscoverModsAsync(_tempDir, ct: token)).Mods;
 
         Assert.Contains(ModCatalog.NotRecommendedTopic, Assert.Single(result).Topics);
     }
@@ -147,12 +147,12 @@ public class DiscoverModsAsyncTests : IDisposable
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         CreateModFolder("SomeRandomMod");
-        _gitHubApiService.GetOrganizationReposAsync(Arg.Any<CancellationToken>())
-            .Returns([MakeRepo("FCP-Weapons")]);
+        _gitHubApiService.GetCatalogAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new RepositoryCatalog([MakeRepo("FCP-Weapons")]));
         _gitService.IsGitRepositoryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(false);
 
-        IReadOnlyList<InstalledMod> result = await _service.DiscoverModsAsync(_tempDir, ct: token);
+        IReadOnlyList<InstalledMod> result = (await _service.DiscoverModsAsync(_tempDir, ct: token)).Mods;
         Assert.Empty(result);
     }
 
@@ -161,8 +161,8 @@ public class DiscoverModsAsyncTests : IDisposable
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         CreateModFolder("FCP-Weapons");
-        _gitHubApiService.GetOrganizationReposAsync(Arg.Any<CancellationToken>())
-            .Returns([MakeRepo("FCP-Weapons")]);
+        _gitHubApiService.GetCatalogAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new RepositoryCatalog([MakeRepo("FCP-Weapons")]));
         _gitService.IsGitRepositoryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(true);
         _gitService.GetRemoteUrlAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -178,7 +178,7 @@ public class DiscoverModsAsyncTests : IDisposable
         _gitService.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new CommitDifferenceResult(0, 0));
 
-        IReadOnlyList<InstalledMod> result = await _service.DiscoverModsAsync(_tempDir, ct: token);
+        IReadOnlyList<InstalledMod> result = (await _service.DiscoverModsAsync(_tempDir, ct: token)).Mods;
 
         Assert.Single(result);
         Assert.Equal(ModSource.Git, result[0].Source);
@@ -191,8 +191,8 @@ public class DiscoverModsAsyncTests : IDisposable
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         CreateModFolder("FCP-Weapons");
-        _gitHubApiService.GetOrganizationReposAsync(Arg.Any<CancellationToken>())
-            .Returns([MakeRepo("FCP-Weapons")]);
+        _gitHubApiService.GetCatalogAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new RepositoryCatalog([MakeRepo("FCP-Weapons")]));
         _gitService.IsGitRepositoryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(true);
         _gitService.GetRemoteUrlAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -204,7 +204,7 @@ public class DiscoverModsAsyncTests : IDisposable
         _gitService.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new CommitDifferenceResult(0, 0));
 
-        IReadOnlyList<InstalledMod> result = await _service.DiscoverModsAsync(_tempDir, ct: token);
+        IReadOnlyList<InstalledMod> result = (await _service.DiscoverModsAsync(_tempDir, ct: token)).Mods;
 
         InstalledMod mod = Assert.Single(result);
         Assert.Equal(ModStatus.UpToDate, mod.Status);
@@ -217,14 +217,14 @@ public class DiscoverModsAsyncTests : IDisposable
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         CreateModFolder("FCP-Weapons");
-        _gitHubApiService.GetOrganizationReposAsync(Arg.Any<CancellationToken>())
-            .Returns([MakeRepo("FCP-Weapons")]);
+        _gitHubApiService.GetCatalogAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new RepositoryCatalog([MakeRepo("FCP-Weapons")]));
         _gitService.IsGitRepositoryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(true);
         _gitService.GetRemoteUrlAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((string?)null);
 
-        IReadOnlyList<InstalledMod> result = await _service.DiscoverModsAsync(_tempDir, ct: token);
+        IReadOnlyList<InstalledMod> result = (await _service.DiscoverModsAsync(_tempDir, ct: token)).Mods;
 
         Assert.Single(result);
         Assert.Equal(ModStatus.Error, result[0].Status);
@@ -236,8 +236,8 @@ public class DiscoverModsAsyncTests : IDisposable
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         CreateModFolder("FCP-Weapons");
-        _gitHubApiService.GetOrganizationReposAsync(Arg.Any<CancellationToken>())
-            .Returns([MakeRepo("FCP-Weapons")]);
+        _gitHubApiService.GetCatalogAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new RepositoryCatalog([MakeRepo("FCP-Weapons")]));
         _gitService.IsGitRepositoryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(true);
         _gitService.GetRemoteUrlAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -253,7 +253,7 @@ public class DiscoverModsAsyncTests : IDisposable
         _gitService.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new CommitDifferenceResult(0, 0));
 
-        IReadOnlyList<InstalledMod> result = await _service.DiscoverModsAsync(_tempDir, ct: token);
+        IReadOnlyList<InstalledMod> result = (await _service.DiscoverModsAsync(_tempDir, ct: token)).Mods;
         Assert.Single(result);
         Assert.Equal(ModSource.Git, result[0].Source);
     }
@@ -263,14 +263,14 @@ public class DiscoverModsAsyncTests : IDisposable
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         CreateModFolder("SomeRandomMod");
-        _gitHubApiService.GetOrganizationReposAsync(Arg.Any<CancellationToken>())
-            .Returns([MakeRepo("FCP-Weapons")]);
+        _gitHubApiService.GetCatalogAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new RepositoryCatalog([MakeRepo("FCP-Weapons")]));
         _gitService.IsGitRepositoryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(true);
         _gitService.GetRemoteUrlAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns("https://github.com/SomeUser/SomeRandomMod.git");
 
-        IReadOnlyList<InstalledMod> result = await _service.DiscoverModsAsync(_tempDir, ct: token);
+        IReadOnlyList<InstalledMod> result = (await _service.DiscoverModsAsync(_tempDir, ct: token)).Mods;
         Assert.Empty(result);
     }
 
@@ -279,8 +279,8 @@ public class DiscoverModsAsyncTests : IDisposable
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         CreateModFolder("FCP-Weapons");
-        _gitHubApiService.GetOrganizationReposAsync(Arg.Any<CancellationToken>())
-            .Returns([MakeRepo("FCP-Weapons")]);
+        _gitHubApiService.GetCatalogAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new RepositoryCatalog([MakeRepo("FCP-Weapons")]));
         _gitService.IsGitRepositoryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(true);
         _gitService.GetRemoteUrlAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -294,7 +294,7 @@ public class DiscoverModsAsyncTests : IDisposable
         _gitService.FetchAsync(Arg.Any<string>(), Arg.Any<IProgress<string>>(), Arg.Any<CancellationToken>())
             .Returns(new GitOperationResult(true, 0, null));
 
-        IReadOnlyList<InstalledMod> result = await _service.DiscoverModsAsync(_tempDir, ct: token);
+        IReadOnlyList<InstalledMod> result = (await _service.DiscoverModsAsync(_tempDir, ct: token)).Mods;
 
         Assert.Single(result);
         Assert.Equal(ModStatus.Error, result[0].Status);
@@ -308,12 +308,12 @@ public class DiscoverModsAsyncTests : IDisposable
         CreateModFolder("FCP-Zebra");
         CreateModFolder("FCP-Alpha");
         CreateModFolder("FCP-Middle");
-        _gitHubApiService.GetOrganizationReposAsync(Arg.Any<CancellationToken>())
-            .Returns([MakeRepo("FCP-Zebra"), MakeRepo("FCP-Alpha"), MakeRepo("FCP-Middle")]);
+        _gitHubApiService.GetCatalogAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new RepositoryCatalog([MakeRepo("FCP-Zebra"), MakeRepo("FCP-Alpha"), MakeRepo("FCP-Middle")]));
         _gitService.IsGitRepositoryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(false);
 
-        IReadOnlyList<InstalledMod> result = await _service.DiscoverModsAsync(_tempDir, ct: token);
+        IReadOnlyList<InstalledMod> result = (await _service.DiscoverModsAsync(_tempDir, ct: token)).Mods;
 
         Assert.Equal(3, result.Count);
         Assert.Equal("FCP-Alpha", result[0].Name);
@@ -326,8 +326,8 @@ public class DiscoverModsAsyncTests : IDisposable
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         CreateModFolder("FCP-Weapons");
-        _gitHubApiService.GetOrganizationReposAsync(Arg.Any<CancellationToken>())
-            .Returns([MakeRepo("FCP-Weapons")]);
+        _gitHubApiService.GetCatalogAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new RepositoryCatalog([MakeRepo("FCP-Weapons")]));
         _gitService.IsGitRepositoryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(true);
         _gitService.GetRemoteUrlAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -343,7 +343,7 @@ public class DiscoverModsAsyncTests : IDisposable
         _gitService.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new CommitDifferenceResult(3, 0));
 
-        IReadOnlyList<InstalledMod> result = await _service.DiscoverModsAsync(_tempDir, ct: token);
+        IReadOnlyList<InstalledMod> result = (await _service.DiscoverModsAsync(_tempDir, ct: token)).Mods;
 
         Assert.Single(result);
         Assert.Equal(ModStatus.Behind, result[0].Status);

@@ -203,7 +203,7 @@ public sealed class V2ViewModelTests : IDisposable
 
         Assert.Equal(other, f.Shell.ModsDirectory);
         Assert.Equal(other, f.Settings.Current.ModsDirectory);
-        await f.Discovery.Received().DiscoverModsAsync(other, Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
+        await f.Discovery.Received().DiscoverModsAsync(other, Arg.Any<IProgress<string>?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
 
         f.Shell.Settings.FolderText = Path.Combine(_dir, "missing");
         await f.Shell.Settings.CommitFolderAsync();
@@ -281,13 +281,13 @@ public sealed class V2ViewModelTests : IDisposable
 
         f.Shell.Navigate(Page.Installed);
         await WaitForScanAsync(f);
-        await f.Discovery.Received(1).DiscoverModsAsync(_dir, Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
+        await f.Discovery.Received(1).DiscoverModsAsync(_dir, Arg.Any<IProgress<string>?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
 
         // No second rescan without another change.
         f.Shell.Navigate(Page.Settings);
         f.Shell.Navigate(Page.Installed);
         await WaitForScanAsync(f);
-        await f.Discovery.Received(1).DiscoverModsAsync(_dir, Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
+        await f.Discovery.Received(1).DiscoverModsAsync(_dir, Arg.Any<IProgress<string>?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -27,9 +27,6 @@ public class UpdateCommand(
             var modsDirectory = ModsDirectoryResolver.Resolve(settings.ModDirectory?.FullName, interactive: false, settingsStore);
 
             AnsiConsole.MarkupLine($"[grey]Using mods directory: {modsDirectory}[/]");
-            var (gameVersion, versionSource) = GameVersionService.Resolve(modsDirectory, settingsStore.Current);
-            if (gameVersion is not null)
-                AnsiConsole.MarkupLine($"[grey]RimWorld {Markup.Escape(gameVersion.Raw)} ({(versionSource == GameVersionSource.Settings ? "from settings" : "detected")})[/]");
             AnsiConsole.WriteLine();
             GuiNoticeRenderer.RenderOnce(settingsStore);
 
@@ -37,9 +34,17 @@ public class UpdateCommand(
                 ? updateCheckService.CheckForNoticeAsync(settingsStore, ct)
                 : Task.FromResult<UpdateCheckResult?>(null);
 
-            var mods = await ProgressReporter.WithStatusAsync(
+            ModScanResult scan = await ProgressReporter.WithStatusAsync(
                 "Scanning mods directory...",
                 async () => await modDiscoveryService.DiscoverModsAsync(modsDirectory, ct: ct));
+
+            IReadOnlyList<InstalledMod> mods = scan.Mods;
+            GameVersion? gameVersion = scan.GameVersion;
+            GameVersionSource versionSource = scan.VersionSource;
+            if (gameVersion is not null)
+                AnsiConsole.MarkupLine($"[grey]RimWorld {Markup.Escape(gameVersion.Raw)} ({(versionSource == GameVersionSource.Settings ? "from settings" : "detected")})[/]");
+            if (scan.Catalog.State != CatalogState.Complete)
+                AnsiConsole.MarkupLine($"[yellow]Repository catalog is {scan.Catalog.State}[/]");
 
             var updateableMods = ModCatalog.GetUpdateableMods(mods, settings.AllowMainline);
 

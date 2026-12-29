@@ -454,20 +454,20 @@ public partial class MainWindowViewModel : ObservableObject
                 return;
             }
 
-            if (clearCache)
-                _gitHub.ClearCache();
-
-            RefreshGameVersion();
             _log.BeginScan(directory);
             var watch = Stopwatch.StartNew();
 
             // Discovery walks the folder synchronously before its first await; keep that off the UI thread.
-            Mods = await Task.Run(() => _discovery.DiscoverModsAsync(directory));
-            OrgRepos = await _gitHub.GetOrganizationReposAsync();
-
+            ModScanResult scan = await Task.Run(() => _discovery.DiscoverModsAsync(directory, refresh: clearCache));
             await _log.FlushAsync();
+            Mods = scan.Mods;
+            OrgRepos = scan.Catalog.Repositories;
+            GameVersionSource = scan.VersionSource;
+            GameVersion = scan.GameVersion;
+            LastScanned = scan.CompletedAt;
+            if (scan.Catalog.State != CatalogState.Complete)
+                ScanError = $"Repository catalog is {scan.Catalog.State}";
             _log.EndScan(Mods, watch.Elapsed, GameVersion?.Short);
-            LastScanned = DateTimeOffset.UtcNow;
         }
         catch (Exception ex)
         {

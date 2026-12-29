@@ -19,17 +19,20 @@ public class ModDiscoveryService : IModDiscoveryService
         _settings = settings;
     }
 
-    public async Task<IReadOnlyList<InstalledMod>> DiscoverModsAsync(
+    public async Task<ModScanResult> DiscoverModsAsync(
         string modsDirectory,
         IProgress<string>? progress = null,
+        bool refresh = false,
         CancellationToken ct = default)
     {
         if (!Directory.Exists(modsDirectory))
         {
-            return [];
+            return new ModScanResult(modsDirectory, null, GameVersionSource.None, [],
+                new RepositoryCatalog([], CatalogState.Unavailable), DateTimeOffset.UtcNow);
         }
 
-        var orgRepos = await _gitHubApiService.GetOrganizationReposAsync(ct);
+        RepositoryCatalog catalog = await _gitHubApiService.GetCatalogAsync(refresh, ct);
+        IReadOnlyList<RemoteRepo> orgRepos = catalog.Repositories;
         IReadOnlyList<ModCategory> categories = _gitHubApiService.Categories ?? [];
         if (categories.Count == 0)
             categories = ModCategories.Effective(_settings?.Current);
@@ -38,7 +41,7 @@ public class ModDiscoveryService : IModDiscoveryService
             .GroupBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-        GameVersion? gameVersion = GameVersionService.Resolve(modsDirectory, _settings?.Current).Version;
+        var (gameVersion, source) = GameVersionService.Resolve(modsDirectory, _settings?.Current);
         var directories = Directory.GetDirectories(modsDirectory);
         var mods = new ConcurrentBag<InstalledMod>();
 
@@ -62,7 +65,8 @@ public class ModDiscoveryService : IModDiscoveryService
                 }
             });
 
-        return mods.OrderBy(m => m.Name).ToList();
+        return new ModScanResult(modsDirectory, gameVersion, source, mods.OrderBy(m => m.Name).ToArray(),
+            catalog, DateTimeOffset.UtcNow);
     }
 
     private async Task<InstalledMod?> AnalyzeModDirectoryAsync(

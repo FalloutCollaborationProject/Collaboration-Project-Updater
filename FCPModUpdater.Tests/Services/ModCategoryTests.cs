@@ -229,11 +229,11 @@ public class DiscoveryCategoryTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_dir, "ESCP-Core"));
         Directory.CreateDirectory(Path.Combine(_dir, "ESCP-Races-main"));
         _gitHub.Categories.Returns(ModCategories.BuiltIn);
-        _gitHub.GetOrganizationReposAsync(Arg.Any<CancellationToken>()).Returns(
+        _gitHub.GetCatalogAsync(false, Arg.Any<CancellationToken>()).Returns(new RepositoryCatalog(
         [
             new RemoteRepo("ESCP-Core", "u", "main", null, "", []) { CategoryId = "escp" },
             new RemoteRepo("ESCP-Races", "u", "main", null, "", []) { CategoryId = "escp" },
-        ]);
+        ]));
         _git.IsGitRepositoryAsync(Path.Combine(_dir, "ESCP-Core"), Arg.Any<CancellationToken>()).Returns(true);
         _git.GetRemoteUrlAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns("https://github.com/ElderScrollsCollaborationProject/ESCP-Core.git");
@@ -242,7 +242,7 @@ public class DiscoveryCategoryTests : IDisposable
             .Returns(new GitOperationResult(true, 0, null));
         _git.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new CommitDifferenceResult(1, 0));
 
-        IReadOnlyList<InstalledMod> mods = await new ModDiscoveryService(_git, _gitHub).DiscoverModsAsync(_dir, ct: ct);
+        IReadOnlyList<InstalledMod> mods = (await new ModDiscoveryService(_git, _gitHub).DiscoverModsAsync(_dir, ct: ct)).Mods;
 
         InstalledMod git = Assert.Single(mods, m => m.Name == "ESCP-Core");
         Assert.Equal((ModSource.Git, ModStatus.Behind, "escp"), (git.Source, git.Status, git.CategoryId));

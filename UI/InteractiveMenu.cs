@@ -36,7 +36,8 @@ public class InteractiveMenu
         _updateCheckTask = updateCheckTask;
     }
 
-    private GameVersion? GameVersion => GameVersionService.Resolve(_modsDirectory, _settingsStore?.Current).Version;
+    private GameVersion? GameVersion { get; set; }
+    private IReadOnlyList<RemoteRepo> repositories = [];
 
     public async Task RunAsync(CancellationToken ct = default)
     {
@@ -186,9 +187,14 @@ public class InteractiveMenu
 
     private async Task RefreshModsAsync(CancellationToken ct)
     {
-        _mods = await ProgressReporter.WithStatusAsync(
+        ModScanResult scan = await ProgressReporter.WithStatusAsync(
             "Scanning mods directory...",
-            async () => await _modDiscoveryService.DiscoverModsAsync(_modsDirectory, null, ct));
+            async () => await _modDiscoveryService.DiscoverModsAsync(_modsDirectory, ct: ct));
+        _mods = scan.Mods;
+        GameVersion = scan.GameVersion;
+        repositories = scan.Catalog.Repositories;
+        if (scan.Catalog.State != CatalogState.Complete)
+            AnsiConsole.MarkupLine($"[yellow]Repository catalog is {scan.Catalog.State}[/]");
     }
 
     private async Task<bool> HandleUpdateAsync(CancellationToken ct)
@@ -257,10 +263,7 @@ public class InteractiveMenu
 
     private async Task<bool> HandleInstallAsync(CancellationToken ct)
     {
-        IReadOnlyList<RemoteRepo> orgRepos = await ProgressReporter.WithStatusAsync(
-            "Fetching available mods...",
-            async () => await _gitHubApiService.GetOrganizationReposAsync(ct));
-
+        IReadOnlyList<RemoteRepo> orgRepos = repositories;
         IReadOnlyList<ModCategory> categories = _gitHubApiService.Categories;
         ModCategory? category = null;
         if (categories.Count > 1)

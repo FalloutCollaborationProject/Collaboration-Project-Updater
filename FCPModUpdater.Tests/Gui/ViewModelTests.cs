@@ -24,8 +24,14 @@ internal sealed class ShellFixture
         IAppUpdater? appUpdater = null, IChangelogService? changelog = null)
     {
         Settings = settings ?? FCPModUpdater.Settings.SettingsStore.InMemory();
-        Discovery.DiscoverModsAsync(Arg.Any<string>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Mods.ToList());
+        Discovery.DiscoverModsAsync(Arg.Any<string>(), Arg.Any<IProgress<string>?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                string directory = call.Arg<string>();
+                var (version, source) = GameVersionService.Resolve(directory, Settings.Current);
+                return new ModScanResult(directory, version, source, Mods.ToArray(),
+                    new RepositoryCatalog(Repos.ToArray()), DateTimeOffset.UtcNow);
+            });
         GitHub.GetOrganizationReposAsync(Arg.Any<CancellationToken>()).Returns(_ => Repos.ToList());
         GitHub.Categories.Returns(ModCategories.BuiltIn);
         Git.GetIncomingCommitsAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
@@ -74,14 +80,15 @@ public sealed class ViewModelTests : IDisposable
     [Fact]
     public async Task InstallShowsScanProgressUntilRepositoriesArrive()
     {
-        var pending = new TaskCompletionSource<IReadOnlyList<RemoteRepo>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _f.GitHub.GetOrganizationReposAsync(Arg.Any<CancellationToken>()).Returns(pending.Task);
+        var pending = new TaskCompletionSource<ModScanResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _f.Discovery.DiscoverModsAsync(default!, ct: TestContext.Current.CancellationToken).ReturnsForAnyArgs(pending.Task);
         var install = _f.Shell.Install;
         var startup = _f.Shell.InitializeAsync();
 
         Assert.Contains("Checking", install.Subheading);
         Assert.Contains("Checking", install.EmptyText);
-        pending.SetResult([Repo("New")]);
+        pending.SetResult(new ModScanResult(_f.Shell.ModsDirectory!, null, default, [],
+            new RepositoryCatalog([Repo("New")]), DateTimeOffset.UtcNow));
         await startup;
 
         Assert.Contains("1 not installed", install.Subheading);
@@ -230,7 +237,7 @@ public sealed class ViewModelTests : IDisposable
         Assert.IsType<GitMissingDialogViewModel>(shell.Dialog);
         Assert.False(shell.ShowPage);
         await _f.Discovery.DidNotReceiveWithAnyArgs()
-            .DiscoverModsAsync(default!, default, TestContext.Current.CancellationToken);
+            .DiscoverModsAsync(default!, default, false, TestContext.Current.CancellationToken);
     }
 
     [Fact]
