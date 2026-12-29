@@ -21,12 +21,12 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(sp => new GitHubTokenProvider(sp.GetRequiredService<SettingsStore>(), githubToken));
         services.AddTransient<GitHubAuthHandler>();
 
-        services.AddHttpClient<IGitHubApiService, GitHubApiService>((client, sp) =>
-            {
-                ConfigureGitHubClient(client);
-                return new GitHubApiService(client, sp.GetRequiredService<SettingsStore>());
-            })
+        // Settings, discovery and conversion must share the same catalog cache and rate-limit counters.
+        services.AddHttpClient(nameof(GitHubApiService), ConfigureGitHubClient)
             .AddHttpMessageHandler<GitHubAuthHandler>();
+        services.AddSingleton<IGitHubApiService>(sp => new GitHubApiService(
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(GitHubApiService)),
+            sp.GetRequiredService<SettingsStore>()));
         services.AddHttpClient<IChangelogService, ChangelogService>();
         services.AddHttpClient<UpdateCheckService>(ConfigureGitHubClient)
             .AddHttpMessageHandler<GitHubAuthHandler>();

@@ -613,6 +613,7 @@ public sealed class ViewModelTests : IDisposable
         await _f.Git.Received(1).CheckoutAsync(mod.Path, "dev", Arg.Any<CancellationToken>());
         Assert.False(page.ResultIsError);
         Assert.Equal("Switched to branch 'dev'.", page.ResultMessage);
+        await _f.Git.Received(1).FetchAsync(mod.Path, ct: Arg.Any<CancellationToken>());
     }
 
     [Fact]

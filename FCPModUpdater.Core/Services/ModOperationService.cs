@@ -251,47 +251,25 @@ public sealed class ModOperationService(IGitService gitService, IGitHubApiServic
     {
         progress?.Report(25);
         GitOperationResult fetchResult = await gitService.FetchAsync(mod.Path, ct: ct);
-        if (!fetchResult.Success)
+        GitOperationResult operation = fetchResult;
+        if (fetchResult.Success)
         {
-            var result = await VerifyOrFailAsync(mod, "Fetch", fetchResult, ct);
-            return result with { FetchError = fetchResult };
+            progress?.Report(50);
+            operation = await gitService.PullAsync(mod.Path, ct: ct);
+            progress?.Report(100);
         }
-
-        progress?.Report(50);
-        GitOperationResult pullResult = await gitService.PullAsync(mod.Path, ct: ct);
-        progress?.Report(100);
 
         CommitDifferenceResult comparison = await gitService.GetCommitDifferenceAsync(mod.Path, ct);
-        if (comparison.Error is { } error)
-            return ModOperationResult.Failed(mod.Path, $"Cannot verify {mod.Name}: {error}");
-        if (comparison.Behind == 0)
+        string action = fetchResult.Success ? "Pull" : "Fetch";
+        ModOperationResult result = comparison switch
         {
-            return ModOperationResult.Done(mod.Path);
-        }
-
-        if (pullResult.Success)
-        {
-            return ModOperationResult.Failed(mod.Path, $"Pull completed for {mod.Name}, but it is still {comparison.Behind} commit(s) behind");
-        }
-
-        return ModOperationResult.Failed(mod.Path, $"Pull failed for {mod.Name}: {FormatGitFailure(pullResult)}");
-    }
-
-    private async Task<ModOperationResult> VerifyOrFailAsync(
-        InstalledMod mod,
-        string operation,
-        GitOperationResult result,
-        CancellationToken ct)
-    {
-        CommitDifferenceResult comparison = await gitService.GetCommitDifferenceAsync(mod.Path, ct);
-        if (comparison.Error is { } error)
-            return ModOperationResult.Failed(mod.Path, $"Cannot verify {mod.Name}: {error}");
-        if (comparison.Behind == 0)
-        {
-            return ModOperationResult.Done(mod.Path);
-        }
-
-        return ModOperationResult.Failed(mod.Path, $"{operation} failed for {mod.Name}: {FormatGitFailure(result)}");
+            { Error: { } error } => ModOperationResult.Failed(mod.Path, $"Cannot verify {mod.Name}: {error}"),
+            { Behind: 0 } => ModOperationResult.Done(mod.Path),
+            _ when operation.Success => ModOperationResult.Failed(mod.Path,
+                $"Pull completed for {mod.Name}, but it is still {comparison.Behind} commit(s) behind"),
+            _ => ModOperationResult.Failed(mod.Path, $"{action} failed for {mod.Name}: {FormatGitFailure(operation)}")
+        };
+        return result with { FetchResult = fetchResult };
     }
 
     private static string FormatGitFailure(GitOperationResult result)

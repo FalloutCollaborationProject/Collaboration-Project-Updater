@@ -346,6 +346,11 @@ public partial class OperationDialogViewModel : ObservableObject
                     break;
             }
         }
+        catch (OperationCanceledException ex)
+        {
+            result = new ModOperationResult(item.Target, ModOperationStatus.Cancelled, ModChangeKind.Unknown,
+                ex.Message, RequiresFullScan: true);
+        }
         catch (Exception ex)
         {
             result = ModOperationResult.Failed(item.Target, ex.Message) with { RequiresFullScan = true };
@@ -362,7 +367,12 @@ public partial class OperationDialogViewModel : ObservableObject
         else
         {
             item.State = ItemState.Failed;
-            item.ResultText = "✗ Failed";
+            item.ResultText = result.Status switch
+            {
+                ModOperationStatus.PartiallyCompleted => "Partially completed",
+                ModOperationStatus.Cancelled => "Cancelled",
+                _ => "✗ Failed"
+            };
             (_, item.Error) = result;
         }
         return result;

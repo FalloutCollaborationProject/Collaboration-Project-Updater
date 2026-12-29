@@ -564,11 +564,12 @@ public class InteractiveMenu
 
     private async Task HandleBranchSwitchAsync(InstalledMod mod, CancellationToken ct)
     {
+        GitOperationResult? fetch = null;
         IReadOnlyList<string> branches = await ProgressReporter.WithStatusAsync(
             "Fetching branches...",
             async () =>
             {
-                await _gitService.FetchAsync(mod.Path, ct: ct);
+                fetch = await _gitService.FetchAsync(mod.Path, ct: ct);
                 return await _gitService.GetRemoteBranchesAsync(mod.Path, ct);
             });
 
@@ -598,7 +599,7 @@ public class InteractiveMenu
             : $"[red]Failed to switch to branch '{branch}'[/]");
 
         WaitForKey();
-        await RefreshModsAsync(ct, [operation]);
+        await RefreshModsAsync(ct, [operation with { FetchResult = fetch }]);
     }
 
     private async Task HandleCommitCheckoutAsync(InstalledMod mod, CancellationToken ct)

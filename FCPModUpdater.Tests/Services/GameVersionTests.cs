@@ -119,8 +119,11 @@ public sealed class VersionBranchIntegrationTests : IDisposable
     private readonly string _origin;
     private readonly GitService _git = new();
 
+    private readonly ModOperationService operations;
+
     public VersionBranchIntegrationTests()
     {
+        operations = new ModOperationService(_git, Substitute.For<IGitHubApiService>());
         _mods = Path.Combine(_dir, "RimWorld", "Mods");
         Directory.CreateDirectory(_mods);
         File.WriteAllText(Path.Combine(_dir, "RimWorld", "Version.txt"), "1.6.4630 rev467");
@@ -194,7 +197,7 @@ public sealed class VersionBranchIntegrationTests : IDisposable
         var clone = await SetUpAsync();
         InstalledMod onMain = await ScanAsync();
 
-        var (ok, error) = await new ModOperationService(_git, NSubstitute.Substitute.For<IGitHubApiService>()).SwitchToVersionBranchAsync(onMain);
+        var (ok, error) = await operations.SwitchToVersionBranchAsync(onMain, ct: TestContext.Current.CancellationToken);
         Assert.True(ok, error);
         Assert.Equal("for 1.6", await Git(clone, "log -1 --format=%s"));
 
@@ -230,7 +233,7 @@ public sealed class VersionBranchIntegrationTests : IDisposable
         InstalledMod mod = await ScanAsync();
         Assert.Equal(("main", VersionMismatch.OnOlderVersionBranch), (mod.VersionBranch, mod.VersionMismatch));
 
-        var (ok, error) = await new ModOperationService(_git, NSubstitute.Substitute.For<IGitHubApiService>()).SwitchToVersionBranchAsync(mod);
+        var (ok, error) = await operations.SwitchToVersionBranchAsync(mod, ct: TestContext.Current.CancellationToken);
         Assert.True(ok, error);
         Assert.Equal("for 1.7", await Git(clone, "log -1 --format=%s"));
         Assert.Equal(VersionMismatch.None, (await ScanAsync()).VersionMismatch);
@@ -254,7 +257,7 @@ public sealed class VersionBranchIntegrationTests : IDisposable
     {
         await SetUpAsync();
         var repo = new RemoteRepo("Fresh", _origin, "main", null, "", []);
-        var (ok, error) = await new ModOperationService(_git, NSubstitute.Substitute.For<IGitHubApiService>()).InstallAsync(repo, _mods, gameVersion: GameVersion.Parse("1.6"),
+        var (ok, error) = await operations.InstallAsync(repo, _mods, gameVersion: GameVersion.Parse("1.6"),
             ct: TestContext.Current.CancellationToken);
         Assert.True(ok, error);
         Assert.Equal("rimworld-1.6", await Git(Path.Combine(_mods, "Fresh"), "rev-parse --abbrev-ref HEAD"));

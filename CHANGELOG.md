@@ -7,7 +7,7 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 ## [Unreleased]
 
 ### Changed
-- After mod operations, the desktop app and interactive CLI refresh affected folders only. Manual refresh still checks every mod.
+- After mod operations, the desktop app and interactive CLI inspect affected folders locally without fetching again. Manual refresh still checks every mod.
 
 ## [1.4.0-alpha.1] - 2026-12-29
 

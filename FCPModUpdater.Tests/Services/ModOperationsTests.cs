@@ -9,6 +9,22 @@ public sealed class ModOperationsTests : IDisposable
     public void Dispose() => root.Delete(true);
 
     [Fact]
+    public async Task FailedCheckoutAfterInstallationStillAddsTheClone()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var git = Substitute.For<IGitService>();
+        var operations = new ModOperationService(git, Substitute.For<IGitHubApiService>());
+        var repo = new RemoteRepo("mod", "url", "main", null, "", []);
+        string path = Path.Combine(root.FullName, repo.Name);
+        git.CloneAsync(repo.CloneUrl, path, ct: ct).Returns((true, (string?)null));
+        git.GetRemoteBranchesAsync(path, ct).Returns(["rimworld-1.6"]);
+        var result = await operations.InstallAsync(repo, root.FullName, gameVersion: GameVersion.Parse("1.6"), ct: ct);
+        Assert.Equal(ModOperationStatus.PartiallyCompleted, result.Status);
+        Assert.Equal(ModChangeKind.Added, result.Change);
+        Assert.Equal(path, result.Path);
+    }
+
+    [Fact]
     public void ReplaceDirectory_RestoresOriginalOnFailure()
     {
         string path = root.CreateSubdirectory("mod").FullName;

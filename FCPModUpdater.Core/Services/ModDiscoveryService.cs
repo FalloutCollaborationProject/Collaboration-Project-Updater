@@ -37,7 +37,7 @@ public class ModDiscoveryService : IModDiscoveryService
         {
             Categories = GetCategories().ToArray()
         };
-        var mods = await InspectAsync(snapshot, Directory.GetDirectories(modsDirectory), [], progress, ct);
+        var mods = await InspectAsync(snapshot, Directory.GetDirectories(modsDirectory), [], null, progress, ct);
         return snapshot with { Mods = mods, CompletedAt = DateTimeOffset.UtcNow };
     }
 
@@ -75,13 +75,14 @@ public class ModDiscoveryService : IModDiscoveryService
 
         var unchanged = current.Mods.Where(mod => !changed.ContainsKey(Path.GetFullPath(mod.Path)));
         var directories = changed.Keys.Where(Directory.Exists).ToArray();
-        var mods = await InspectAsync(current, directories, unchanged, null, ct);
+        var mods = await InspectAsync(current, directories, unchanged, changed, null, ct);
         // CompletedAt represents the last full scan, including remote checks for every mod.
         return current with { Mods = mods };
     }
 
     private async Task<IReadOnlyList<InstalledMod>> InspectAsync(ModScanResult snapshot,
-        string[] directories, IEnumerable<InstalledMod> unchanged, IProgress<string>? progress, CancellationToken ct)
+        string[] directories, IEnumerable<InstalledMod> unchanged,
+        IReadOnlyDictionary<string, ModOperationResult>? changes, IProgress<string>? progress, CancellationToken ct)
     {
         IReadOnlyList<RemoteRepo> orgRepos = snapshot.Catalog.Repositories;
         IReadOnlyList<ModCategory> categories = snapshot.Categories;
@@ -91,6 +92,8 @@ public class ModDiscoveryService : IModDiscoveryService
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
         var mods = new ConcurrentBag<InstalledMod>(unchanged);
+        var priorErrors = snapshot.Mods.Where(m => m.FetchError != null)
+            .ToDictionary(m => Path.GetFullPath(m.Path), m => m.FetchError);
 
         await Parallel.ForEachAsync(directories,
             new ParallelOptions { MaxDegreeOfParallelism = 12, CancellationToken = ct },
@@ -99,13 +102,27 @@ public class ModDiscoveryService : IModDiscoveryService
                 var folderName = Path.GetFileName(dir);
                 progress?.Report($"Scanning: {folderName}");
 
-                InstalledMod? mod = await AnalyzeModDirectoryAsync(dir, folderName, orgRepoNames, categories, snapshot.GameVersion, token);
+                ModOperationResult? change = changes?[dir];
+                InstalledMod? mod = await AnalyzeModDirectoryAsync(dir, folderName, orgRepoNames, categories,
+                    snapshot.GameVersion, fetch: change is null, token);
                 if (mod != null)
                 {
                     var urlCategory = ModCategories.FindByRemoteUrl(categories, mod.RemoteUrl)?.Id;
                     RemoteRepo? repo = FindRepo(mod, orgRepos, urlCategory, orgRepoNames, reposByName);
+                    GitOperationResult? fetchError = mod.FetchError;
+                    if (change != null && mod.Source == ModSource.Git)
+                    {
+                        // A checkout can change HEAD but cannot clear an earlier network failure.
+                        fetchError = change.FetchResult switch
+                        {
+                            { Success: false } failure => failure,
+                            null when change.Change != ModChangeKind.Added => priorErrors.GetValueOrDefault(dir),
+                            _ => null
+                        };
+                    }
                     mods.Add(mod with
                     {
+                        FetchError = fetchError,
                         Topics = repo?.Topics ?? mod.Topics,
                         CategoryId = urlCategory ?? repo?.CategoryId ?? mod.CategoryId,
                     });
@@ -121,6 +138,7 @@ public class ModDiscoveryService : IModDiscoveryService
         HashSet<string> orgRepoNames,
         IReadOnlyList<ModCategory> categories,
         GameVersion? gameVersion,
+        bool fetch,
         CancellationToken ct)
     {
         var isGitRepo = await _gitService.IsGitRepositoryAsync(path, ct);
@@ -179,7 +197,7 @@ public class ModDiscoveryService : IModDiscoveryService
         }
 
         // It's a known mod - gather full status
-        return await BuildInstalledModAsync(path, folderName, remoteUrl, urlCategory?.Id, gameVersion, ct);
+        return await BuildInstalledModAsync(path, folderName, remoteUrl, urlCategory?.Id, gameVersion, fetch, ct);
     }
 
     private async Task<InstalledMod> BuildInstalledModAsync(
@@ -188,6 +206,7 @@ public class ModDiscoveryService : IModDiscoveryService
         string remoteUrl,
         string? categoryId,
         GameVersion? gameVersion,
+        bool fetch,
         CancellationToken ct)
     {
         try
@@ -199,16 +218,16 @@ public class ModDiscoveryService : IModDiscoveryService
             var branchTask = _gitService.GetCurrentBranchAsync(path, ct);
             var commitTask = _gitService.GetCurrentCommitAsync(path, ct);
             var changesTask = _gitService.HasLocalChangesAsync(path, ct);
-            var fetchTask = _gitService.FetchAsync(path, ct: ct);
+            var fetchTask = fetch ? _gitService.FetchAsync(path, ct: ct) : null;
 
-            await Task.WhenAll(branchTask, commitTask, changesTask, fetchTask);
+            await Task.WhenAll(branchTask, commitTask, changesTask, (Task?)fetchTask ?? Task.CompletedTask);
 
             string? branch = branchTask.Result;
             GitCommitInfo? currentCommit = commitTask.Result;
             bool hasLocalChanges = changesTask.Result;
-            GitOperationResult fetchResult = fetchTask.Result;
+            GitOperationResult? fetchResult = fetchTask?.Result;
 
-            // Phase 2: Get commit difference (needs fetch to complete first)
+            // Automatic refresh compares against the existing remote-tracking refs.
             CommitDifferenceResult comparison = await _gitService.GetCommitDifferenceAsync(path, ct);
 
             var (behind, ahead) = comparison;

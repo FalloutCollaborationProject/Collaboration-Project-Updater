@@ -147,6 +147,45 @@ public class DiscoverModsAsyncTests : IDisposable
         await _gitService.DidNotReceiveWithAnyArgs().IsGitRepositoryAsync(default!, ct);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RefreshAfterUpdateRechecksLocalStateWithoutAnotherFetch(bool online)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        CreateModFolder("Weapons");
+        CreateModFolder("Other");
+        _gitHubApiService.GetCatalogAsync(false, ct).Returns(new RepositoryCatalog([]));
+        _gitService.IsGitRepositoryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(true);
+        _gitService.GetRemoteUrlAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns("https://github.com/FalloutCollaborationProject/Weapons.git");
+        _gitService.GetCurrentBranchAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns("main");
+        _gitService.FetchAsync(Arg.Any<string>(), ct: Arg.Any<CancellationToken>())
+            .Returns(new GitOperationResult(false, 128, "old error"));
+        _gitService.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new CommitDifferenceResult(1, 0));
+        ModScanResult initial = await _service.DiscoverModsAsync(_tempDir, ct: ct);
+        await _gitService.Received(2).FetchAsync(Arg.Any<string>(), ct: Arg.Any<CancellationToken>());
+        InstalledMod target = initial.Mods.Single(m => m.Name == "Weapons");
+        var fetch = new GitOperationResult(online, online ? 0 : 128, online ? null : "offline");
+        _gitService.FetchAsync(target.Path, ct: ct).Returns(fetch);
+        _gitService.PullAsync(target.Path, ct: ct).Returns(new GitOperationResult(true, 0, null));
+        _gitService.GetCommitDifferenceAsync(target.Path, Arg.Any<CancellationToken>())
+            .Returns(new CommitDifferenceResult(online ? 0 : 1, 0));
+        _gitService.ClearReceivedCalls();
+
+        var operations = new ModOperationService(_gitService, _gitHubApiService);
+        ModOperationResult update = await operations.UpdateAsync(target, ct: ct);
+        ModScanResult next = await _service.RefreshModsAsync(initial, [update], ct);
+        InstalledMod inspected = next.Mods.Single(m => m.Name == "Weapons");
+        Assert.Equal(online ? ModStatus.UpToDate : ModStatus.Behind, inspected.Status);
+        Assert.Equal(fetch.Error, inspected.FetchError?.Error);
+        Assert.Same(initial.Mods[0], next.Mods[0]);
+        await _gitService.Received(1).FetchAsync(Arg.Any<string>(), ct: Arg.Any<CancellationToken>());
+        await _gitService.Received(1).IsGitRepositoryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _gitService.Received(1).IsGitRepositoryAsync(target.Path, Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task NonExistentDirectory_ReturnsEmpty()
     {

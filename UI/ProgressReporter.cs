@@ -67,7 +67,8 @@ public static class ProgressReporter
 
                 // Rows are created up front so their order stays stable while items finish out of order.
                 var rows = items
-                    .Select(item => (Name: Path.GetFileName(target(item)), Task: ctx.AddTask($"  {Markup.Escape(Path.GetFileName(target(item)))}")))
+                    .Select(item => Path.GetFileName(target(item)))
+                    .Select(name => (Name: name, Task: ctx.AddTask($"  {Markup.Escape(name)}")))
                     .ToList();
 
                 results = await ModBatch.RunAsync(items, target, maxParallelism,

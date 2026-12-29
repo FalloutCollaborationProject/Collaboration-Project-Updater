@@ -6,7 +6,7 @@ public enum ModOperationStatus { Succeeded, Failed, PartiallyCompleted, Cancelle
 public enum ModChangeKind { None, Added, Modified, Removed, Unknown }
 
 public sealed record ModOperationResult(string Path, ModOperationStatus Status, ModChangeKind Change,
-    string? Error = null, string? Warning = null, bool RequiresFullScan = false, GitOperationResult? FetchError = null)
+    string? Error = null, string? Warning = null, bool RequiresFullScan = false, GitOperationResult? FetchResult = null)
 {
     public bool Success => Status == ModOperationStatus.Succeeded;
 
