@@ -39,7 +39,16 @@ public static class ModOperations
         if (gameVersion is null)
             return (true, null);
         var branch = ModCatalog.GetVersionBranchName(repoName, gameVersion, categoryId);
-        IReadOnlyList<string> remote = await gitService.GetRemoteBranchesAsync(path, ct);
+        IReadOnlyList<string> remote;
+        try
+        {
+            remote = await gitService.GetRemoteBranchesAsync(path, ct);
+        }
+        catch (IOException ex)
+        {
+            return (false, $"{repoName}: {ex.Message}");
+        }
+
         if (!remote.Contains(branch, StringComparer.OrdinalIgnoreCase))
             return (true, null);
         return await gitService.CheckoutAsync(path, branch, ct)
@@ -77,34 +86,73 @@ public static class ModOperations
             return (Success: false, Error: "Repository not found");
 
         string path = Path.TrimEndingDirectorySeparator(mod.Path);
-        string staging = $"{path}.clone-{Guid.NewGuid():N}";
-        try
+        return await StageConversionAsync(path, async staging =>
         {
             var result = await gitService.CloneAsync(repo.CloneUrl, staging, percentProgress: progress, ct: ct);
             ct.ThrowIfCancellationRequested();
-            if (!result.Success)
-                return result;
+            return result.Success
+                ? await UseVersionBranchAsync(gitService, repo.Name, repo.CategoryId, staging, gameVersion, ct)
+                : result;
+        }, GitService.DeleteDirectory, ct);
+    }
 
-            result = await UseVersionBranchAsync(gitService, repo.Name, repo.CategoryId, staging, gameVersion, ct);
+    internal static async Task<(bool Success, string? Error)> StageConversionAsync(string path,
+        Func<string, Task<(bool Success, string? Error)>> prepare, Action<string> delete, CancellationToken ct)
+    {
+        string staging = $"{path}.clone-{Guid.NewGuid():N}";
+        string? failure;
+        try
+        {
+            var result = await prepare(staging);
             ct.ThrowIfCancellationRequested();
-            if (!result.Success)
-                return result;
-
-            ReplaceDirectory(path, staging);
-            return (true, null);
+            if (result.Success)
+            {
+                string backup = ReplaceDirectory(path, staging);
+                // The checkout is live. A cleanup warning must not invite a second conversion.
+                return (true, Cleanup(backup, delete));
+            }
+            failure = result.Error;
+        }
+        catch (OperationCanceledException ex)
+        {
+            if (Cleanup(staging, delete) is { } warning)
+                throw new OperationCanceledException($"{ex.Message} {warning}", ex, ex.CancellationToken);
+            throw;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return (false, ex.Message);
+            failure = ex.Message;
         }
-        finally
+        catch (Exception ex)
         {
-            if (Directory.Exists(staging))
-                GitService.DeleteDirectory(staging);
+            if (Cleanup(staging, delete) is { } warning)
+                ex.Data["CleanupWarning"] = warning;
+            throw;
+        }
+
+        string? cleanup = Cleanup(staging, delete);
+        return (false, cleanup is null ? failure : $"{failure ?? "Conversion failed"} {cleanup}");
+    }
+
+    private static string? Cleanup(string directory, Action<string> delete)
+    {
+        try
+        {
+            delete(directory);
+            return null;
+        }
+        catch (DirectoryNotFoundException) when (!Directory.Exists(directory))
+        {
+            // Clone may fail before creating its target.
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return $"Could not fully remove {directory}: {ex.Message}";
         }
     }
 
-    internal static void ReplaceDirectory(string path, string staging)
+    internal static string ReplaceDirectory(string path, string staging)
     {
         string backup = $"{path}.backup-{Guid.NewGuid():N}";
         Directory.Move(path, backup);
@@ -125,7 +173,7 @@ public static class ModOperations
             }
             throw;
         }
-        GitService.DeleteDirectory(backup);
+        return backup;
     }
 
     /// <summary>

@@ -1,3 +1,7 @@
+using FCPModUpdater.Commands.Settings;
+using FCPModUpdater.Settings;
+using NSubstitute;
+
 namespace FCPModUpdater.Tests.Commands;
 
 public class UpdateCommandFilterTests
@@ -10,6 +14,38 @@ public class UpdateCommandFilterTests
         Source = source,
         Status = status
     };
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ComparisonFailureReturnsNonzeroEvenWithSuccessfulUpdates(bool includeUpdate)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var git = Substitute.For<IGitService>();
+        var discovery = Substitute.For<IModDiscoveryService>();
+        using var client = new HttpClient();
+        var store = SettingsStore.InMemory(new AppSettings { CheckForUpdatesOnLaunch = false });
+        var command = new UpdateCommand(git, discovery, new UpdateCheckService(client), store);
+        var directory = new DirectoryInfo(Path.GetTempPath());
+        var mods = new List<InstalledMod>
+        {
+            MakeMod(ModSource.Git, ModStatus.Error) with { ErrorMessage = "missing [origin/main]" }
+        };
+        if (includeUpdate)
+        {
+            mods.Add(MakeMod(ModSource.Git, ModStatus.Behind) with { Name = "healthy", Path = "healthy" });
+            git.FetchAsync("healthy", ct: ct).Returns(new GitOperationResult(true, 0, null));
+            git.PullAsync("healthy", ct: ct).Returns(new GitOperationResult(true, 0, null));
+            git.GetCommitDifferenceAsync("healthy", ct).Returns(new CommitDifferenceResult(0, 0));
+        }
+
+        discovery.DiscoverModsAsync(directory.FullName, ct: ct).Returns(new ModScanResult(directory.FullName,
+            null, default, mods, new RepositoryCatalog([]), DateTimeOffset.UtcNow));
+        int exit = await command.ExecuteAsync(null!, new UpdateSettings { ModDirectory = directory }, ct);
+        Assert.Equal(1, exit);
+        if (includeUpdate)
+            await git.Received().PullAsync("healthy", ct: ct);
+    }
 
     [Fact]
     public void BehindAndGit_Included()

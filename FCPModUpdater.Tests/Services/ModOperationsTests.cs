@@ -18,6 +18,8 @@ public sealed class ModOperationsTests : IDisposable
     }
 
     [Theory]
+    [InlineData("branches")]
+    [InlineData("fallback")]
     [InlineData("clone")]
     [InlineData("checkout")]
     [InlineData("cancel")]
@@ -39,14 +41,57 @@ public sealed class ModOperationsTests : IDisposable
                 cancellation.Cancel();
             return (outcome != "clone", (string?)null);
         });
-        git.GetRemoteBranchesAsync(Arg.Any<string>(), ct).Returns(new[] { "rimworld-1.6" });
+        git.GetRemoteBranchesAsync(Arg.Any<string>(), ct).Returns(_ => outcome switch
+        {
+            "branches" => throw new IOException("branch enumeration failed"),
+            "fallback" => Array.Empty<string>(),
+            _ => new[] { "rimworld-1.6" }
+        });
         git.CheckoutAsync(Arg.Any<string>(), "rimworld-1.6", ct).Returns(outcome == "success");
+        bool installed = outcome is "success" or "fallback";
         var task = ModOperations.ConvertToGitAsync(git, api, mod, gameVersion: GameVersion.Parse("1.6"), ct: ct);
         if (outcome == "cancel")
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task);
         else
-            Assert.Equal(outcome == "success", (await task).Success);
-        Assert.Equal(outcome != "success", File.Exists(Path.Combine(path, "original")));
+            Assert.Equal(installed, (await task).Success);
+        Assert.Equal(!installed, File.Exists(Path.Combine(path, "original")));
         Assert.Single(root.GetDirectories());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CleanupFailureReportsWhichDirectoryRemains(bool install)
+    {
+        string path = root.CreateSubdirectory("mod").FullName;
+        File.WriteAllText(Path.Combine(path, "original"), "");
+        var result = await ModOperations.StageConversionAsync(path, staging =>
+        {
+            Directory.CreateDirectory(staging);
+            return Task.FromResult<(bool, string?)>((install, install ? null : "checkout failed"));
+        }, _ => throw new UnauthorizedAccessException("locked"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(install, result.Success);
+        Assert.Equal(!install, File.Exists(Path.Combine(path, "original")));
+        string retained = Assert.Single(root.GetDirectories(install ? "mod.backup-*" : "mod.clone-*")).FullName;
+        Assert.Contains(retained, result.Error);
+        Assert.Contains("locked", result.Error);
+        if (!install)
+            Assert.Contains("checkout failed", result.Error);
+    }
+
+    [Fact]
+    public async Task StagingCleanupPreservesCancellation()
+    {
+        string path = root.CreateSubdirectory("mod").FullName;
+        var ct = new CancellationToken(canceled: true);
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            ModOperations.StageConversionAsync(path, staging =>
+            {
+                Directory.CreateDirectory(staging);
+                throw new OperationCanceledException(ct);
+            }, _ => throw new IOException("locked"), ct));
+        Assert.Equal(ct, error.CancellationToken);
+        Assert.Contains(Assert.Single(root.GetDirectories("mod.clone-*")).FullName, error.Message);
     }
 }

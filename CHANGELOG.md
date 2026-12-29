@@ -7,8 +7,8 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 ## [Unreleased]
 
 ### Fixed
-- Keep the original mod if cloning or selecting its game branch fails during conversion.
-- Report failed Git comparisons instead of treating them as successful updates.
+- Keep the original mod if cloning, listing branches or selecting the game branch fails. Report leftover conversion folders separately.
+- Show Git comparison errors in the desktop app and return a failing exit code from the update command when verification fails.
 - Preserve complete repository lists when GitHub pagination fails.
 - Keep scan results tied to the selected Mods folder when switching folders during a refresh.
 

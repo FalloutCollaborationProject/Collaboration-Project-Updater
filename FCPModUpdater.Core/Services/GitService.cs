@@ -397,10 +397,10 @@ public partial class GitService(IGitOutputSink? outputSink = null, GitHubTokenPr
 
     public async Task<IReadOnlyList<string>> GetRemoteBranchesAsync(string path, CancellationToken ct = default)
     {
-        var (exitCode, output, _) = await RunGitCommandAsync(path, "branch -r", ct);
-
+        var (exitCode, output, error) = await RunGitCommandAsync(path, "branch -r", ct);
+        ct.ThrowIfCancellationRequested();
         if (exitCode != 0)
-            return [];
+            throw new IOException($"Cannot list remote branches (git branch -r exited with {exitCode}): {error}");
 
         return output.Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(s => s.Trim())

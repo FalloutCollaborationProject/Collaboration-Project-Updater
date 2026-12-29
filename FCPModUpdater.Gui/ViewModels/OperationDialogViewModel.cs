@@ -347,7 +347,11 @@ public partial class OperationDialogViewModel : ObservableObject
                 default:
                     (success, error) = await Task.Run(() =>
                         ModOperations.ConvertToGitAsync(_git, _gitHub, item.Mod!, progress, _shell.GameVersion));
-                    if (success) item.ResultText = "✓ Migrated to Git";
+                    if (success)
+                    {
+                        item.ResultText = error is null ? "✓ Migrated to Git" : "✓ Migrated to Git with a cleanup warning";
+                        item.Error = error;
+                    }
                     break;
             }
         }

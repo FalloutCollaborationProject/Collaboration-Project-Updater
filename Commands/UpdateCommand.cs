@@ -46,6 +46,7 @@ public class UpdateCommand(
             if (scan.Catalog.State != CatalogState.Complete)
                 AnsiConsole.MarkupLine($"[yellow]Repository catalog is {scan.Catalog.State}[/]");
 
+            bool hasUnverifiedMods = ModTableRenderer.RenderVerificationErrors(mods);
             var updateableMods = ModCatalog.GetUpdateableMods(mods, settings.AllowMainline);
 
             foreach (InstalledMod mod in ModCatalog.GetVersionMismatchedMods(mods))
@@ -54,11 +55,11 @@ public class UpdateCommand(
 
             if (updateableMods.Count == 0)
             {
-                AnsiConsole.MarkupLine(ModCatalog.GetUpdateableMods(mods, includeMismatched: true).Count > 0
+                AnsiConsole.MarkupLine(hasUnverifiedMods || ModCatalog.GetUpdateableMods(mods, includeMismatched: true).Count > 0
                     ? "[yellow]Nothing else to update.[/]"
                     : "[green]All FCP mods are up to date![/]");
                 await RenderAppUpdateNoticeAsync(updateCheckTask);
-                return 0;
+                return hasUnverifiedMods ? 1 : 0;
             }
 
             AnsiConsole.MarkupLine($"[yellow]Found {updateableMods.Count} mod(s) with updates available:[/]");
@@ -82,7 +83,7 @@ public class UpdateCommand(
             await RenderAppUpdateNoticeAsync(updateCheckTask);
 
             var failCount = results.Count(r => !r.Success);
-            return failCount > 0 ? 1 : 0;
+            return failCount > 0 || hasUnverifiedMods ? 1 : 0;
         }
         catch (OperationCanceledException)
         {

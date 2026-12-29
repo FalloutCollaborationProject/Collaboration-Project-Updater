@@ -116,8 +116,9 @@ public class InteractiveMenu
                 if (shouldExit)
                     break;
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException ex)
             {
+                AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(ex.Message)}[/]");
                 break;
             }
             catch (Exception ex)

@@ -188,6 +188,7 @@ public class ModDiscoveryService : IModDiscoveryService
                 HasLocalChanges = hasLocalChanges,
                 VersionBranch = versionBranch,
                 VersionMismatch = mismatch,
+                ErrorMessage = status == ModStatus.Error ? comparison.Error : null,
                 FetchError = fetchResult is { Success: false } ? fetchResult : null
             };
         }

@@ -50,6 +50,8 @@ public static class ModTableRenderer
 
         AnsiConsole.Write(table);
 
+        RenderVerificationErrors(mods);
+
         // Status summary
         var gitMods = mods.Where(mod => mod.Source == ModSource.Git).ToList();
         var upToDate = gitMods.Count(mod => mod.Status == ModStatus.UpToDate);
@@ -146,6 +148,21 @@ public static class ModTableRenderer
         };
     }
 
+    public static bool RenderVerificationErrors(IEnumerable<InstalledMod> mods)
+    {
+        bool found = false;
+        foreach (InstalledMod mod in mods)
+        {
+            if (mod.Status != ModStatus.Error && mod.FetchError is null)
+                continue;
+
+            found = true;
+            string reason = mod.ErrorMessage ?? mod.FetchError?.Error ?? "Git status unavailable";
+            AnsiConsole.MarkupLine($"[red]Cannot verify {Markup.Escape(mod.Name)}: {Markup.Escape(reason)}[/]");
+        }
+        return found;
+    }
+
     public static void RenderUpdateSummary(IReadOnlyList<(string Name, bool Success, string? Error)> results)
     {
         AnsiConsole.WriteLine();
@@ -163,7 +180,9 @@ public static class ModTableRenderer
                 ? "[green]✓ Updated[/]"
                 : $"[red]✗ Failed: {Markup.Escape(error ?? "Unknown error")}[/]";
 
-            table.AddRow(name, result);
+            if (success && error is not null)
+                result += $" [yellow]Warning: {Markup.Escape(error)}[/]";
+            table.AddRow(Markup.Escape(name), result);
         }
 
         AnsiConsole.Write(table);

@@ -156,8 +156,10 @@ public class DiscoverModsAsyncTests : IDisposable
         Assert.Empty(result);
     }
 
-    [Fact]
-    public async Task GitRepoWithFcpRemote_ReturnsFullMod()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("missing origin/main")]
+    public async Task GitRepoWithFcpRemote_ReturnsFullMod(string? diagnostic)
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         CreateModFolder("FCP-Weapons");
@@ -176,13 +178,14 @@ public class DiscoverModsAsyncTests : IDisposable
         _gitService.FetchAsync(Arg.Any<string>(), Arg.Any<IProgress<string>>(), Arg.Any<CancellationToken>())
             .Returns(new GitOperationResult(true, 0, null));
         _gitService.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new CommitDifferenceResult(0, 0));
+            .Returns(new CommitDifferenceResult(0, 0) { Error = diagnostic });
 
         IReadOnlyList<InstalledMod> result = (await _service.DiscoverModsAsync(_tempDir, ct: token)).Mods;
 
         Assert.Single(result);
         Assert.Equal(ModSource.Git, result[0].Source);
-        Assert.Equal(ModStatus.UpToDate, result[0].Status);
+        Assert.Equal(diagnostic is null ? ModStatus.UpToDate : ModStatus.Error, result[0].Status);
+        Assert.Equal(diagnostic, result[0].ErrorMessage);
         Assert.Null(result[0].FetchError);
     }
 
