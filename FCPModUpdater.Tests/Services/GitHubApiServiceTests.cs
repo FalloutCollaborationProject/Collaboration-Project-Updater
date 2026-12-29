@@ -26,6 +26,32 @@ public class GitHubApiServiceTests : IDisposable
             DefaultBranch: "main", Description: null, HtmlUrl: $"https://github.com/FalloutCollaborationProject/{name}",
             Topics: topics ?? ["rimworld-mod"]);
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InterruptedPaginationNeverCachesPartialResults(bool cached)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        if (cached)
+        {
+            _handler.ResponseQueue.Enqueue(new HttpResponseMessage { Content = new StringContent("[]") });
+            await _service.GetCatalogAsync(ct: ct);
+        }
+
+        _handler.ResponseQueue.Enqueue(new HttpResponseMessage
+        {
+            Content = new StringContent(System.Text.Json.JsonSerializer.Serialize(Enumerable.Repeat(MakeRepo("mod"), 100)))
+        });
+        _handler.ResponseQueue.Enqueue(new HttpResponseMessage(HttpStatusCode.Forbidden));
+        RepositoryCatalog result = await _service.GetCatalogAsync(refresh: true, ct);
+        Assert.Equal(cached ? CatalogState.Stale : CatalogState.Incomplete, result.State);
+        Assert.Equal(cached ? 0 : 100, result.Repositories.Count);
+        _handler.ResponseQueue.Enqueue(new HttpResponseMessage(HttpStatusCode.BadGateway));
+        RepositoryCatalog retry = await _service.GetCatalogAsync(ct: ct);
+        Assert.Empty(retry.Repositories);
+        Assert.Equal(cached ? CatalogState.Complete : CatalogState.Unavailable, retry.State);
+    }
+
     [Fact]
     public async Task OrganizationRepos_ReadsCreationDate()
     {

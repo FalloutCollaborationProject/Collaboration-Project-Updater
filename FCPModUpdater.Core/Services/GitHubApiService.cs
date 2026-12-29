@@ -41,14 +41,26 @@ public class GitHubApiService : IGitHubApiService
     }
 
     public async Task<IReadOnlyList<RemoteRepo>> GetOrganizationReposAsync(CancellationToken ct = default)
+        => (await GetCatalogAsync(ct: ct)).Repositories;
+
+    public async Task<RepositoryCatalog> GetCatalogAsync(bool refresh = false, CancellationToken ct = default)
     {
-        var all = new List<RemoteRepo>();
+        var catalogs = new List<RepositoryCatalog>();
         foreach (ModCategory category in _categories())
-            all.AddRange(await GetCategoryReposAsync(category, ct));
-        return all;
+            catalogs.Add(await GetCategoryReposAsync(category, refresh, ct));
+
+        CatalogState state = CatalogState.Complete;
+        if (catalogs.Count > 0 && catalogs.All(c => c.State == CatalogState.Unavailable))
+            state = CatalogState.Unavailable;
+        else if (catalogs.Any(c => c.State is CatalogState.Incomplete or CatalogState.Unavailable))
+            state = CatalogState.Incomplete;
+        else if (catalogs.Any(c => c.State == CatalogState.Stale))
+            state = CatalogState.Stale;
+
+        return new RepositoryCatalog(catalogs.SelectMany(c => c.Repositories).ToArray(), state);
     }
 
-    private async Task<IReadOnlyList<RemoteRepo>> GetCategoryReposAsync(ModCategory category, CancellationToken ct)
+    private async Task<RepositoryCatalog> GetCategoryReposAsync(ModCategory category, bool refresh, CancellationToken ct)
     {
         var key = $"{category.Id}|{category.Organization}|{category.RequiredTopic}";
         (IReadOnlyList<RemoteRepo> Repos, DateTimeOffset Time) cached;
@@ -56,67 +68,55 @@ public class GitHubApiService : IGitHubApiService
         lock (_cacheLock)
             hasCached = _cache.TryGetValue(key, out cached);
 
-        if (hasCached && DateTimeOffset.UtcNow - cached.Time < _cacheExpiry)
-            return cached.Repos;
+        if (!refresh && hasCached && DateTimeOffset.UtcNow - cached.Time < _cacheExpiry)
+            return new RepositoryCatalog(cached.Repos);
 
         var allRepos = new List<RemoteRepo>();
         var page = 1;
         const int perPage = 100;
 
+        bool complete = false;
         while (true)
         {
-            var url = $"orgs/{category.Organization}/repos?type=all&per_page={perPage}&page={page}";
-
+            string url = $"orgs/{category.Organization}/repos?type=all&per_page={perPage}&page={page}";
             try
             {
-                HttpResponseMessage response = await _httpClient.GetAsync(url, ct);
+                using HttpResponseMessage response = await _httpClient.GetAsync(url, ct);
                 UpdateRateLimitInfo(response);
-
                 if (!response.IsSuccessStatusCode)
-                {
-                    if (response.StatusCode == System.Net.HttpStatusCode.Forbidden && RemainingRateLimit == 0)
-                    {
-                        // Rate limited - return cached data if available
-                        if (hasCached)
-                            return cached.Repos;
-                    }
-
                     break;
-                }
 
                 var repos = await response.Content.ReadFromJsonAsync<List<RemoteRepo>>(ct);
-                if (repos == null || repos.Count == 0)
+                if (repos is null)
                     break;
 
                 allRepos.AddRange(repos);
-
                 if (repos.Count < perPage)
+                {
+                    complete = true;
                     break;
-
+                }
                 page++;
             }
-            catch (HttpRequestException)
+            catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException ||
+                                       ex is OperationCanceledException && !ct.IsCancellationRequested)
             {
-                // Network error - return cached data if available
-                if (hasCached)
-                    return cached.Repos;
-
                 break;
             }
         }
 
-        if (allRepos.Count > 0)
-        {
-            var filtered = allRepos
-                .Where(r => IsMod(category, r))
-                .Select(r => r with { CategoryId = category.Id })
-                .ToList();
-            lock (_cacheLock)
-                _cache[key] = (filtered, DateTimeOffset.UtcNow);
-            return filtered;
-        }
+        ct.ThrowIfCancellationRequested();
+        if (!complete && hasCached)
+            return new RepositoryCatalog(cached.Repos, CatalogState.Stale);
 
-        return hasCached ? cached.Repos : [];
+        var filtered = allRepos.Where(r => IsMod(category, r))
+            .Select(r => r with { CategoryId = category.Id }).ToArray();
+        if (!complete)
+            return new RepositoryCatalog(filtered, page == 1 ? CatalogState.Unavailable : CatalogState.Incomplete);
+
+        lock (_cacheLock)
+            _cache[key] = (filtered, DateTimeOffset.UtcNow);
+        return new RepositoryCatalog(filtered);
     }
 
     private static bool IsMod(ModCategory category, RemoteRepo repo)
