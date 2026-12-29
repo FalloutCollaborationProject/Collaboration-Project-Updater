@@ -272,7 +272,7 @@ public partial class VersionMenuViewModel : ObservableObject
         Error = null;
         try
         {
-            var (success, error) = await ModOperations.ApplyVersionAsync(_git, _mod, action, Picked.Commit.Hash,
+            var (success, error) = await _page.Shell.Operations.ApplyVersionAsync(_mod, action, Picked.Commit.Hash,
                 IsOtherBranch ? Branch : null);
             if (!success)
             {

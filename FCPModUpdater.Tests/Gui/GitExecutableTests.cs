@@ -37,7 +37,7 @@ public sealed class GitExecutableTests : IDisposable
         var gitFile = GitService.FindOnPath(OperatingSystem.IsWindows() ? "git.exe" : "git");
         Assert.NotNull(gitFile);
         var settings = FCPModUpdater.Settings.SettingsStore.InMemory();
-        var shell = new MainWindowViewModel(_f.Git, _f.GitHub, _f.Discovery,
+        var shell = new MainWindowViewModel(new ModOperationService(_f.Git, _f.GitHub), _f.Git, _f.GitHub, _f.Discovery,
             new UpdateCheckService(new HttpClient()), new PathDiscoveryService(), _f.Log,
             new StartupOptions(_dir), action => action(), () => Task.FromResult(false), settings: settings,
             gitInfo: () => Task.FromResult<(string?, string?)>(("git version 2.47.1", gitFile)),
@@ -67,7 +67,7 @@ public sealed class GitExecutableTests : IDisposable
     [Fact]
     public async Task GitMissingDialog_MissingPath_ShowsErrorAndStaysOpen()
     {
-        var shell = new MainWindowViewModel(_f.Git, _f.GitHub, _f.Discovery,
+        var shell = new MainWindowViewModel(new ModOperationService(_f.Git, _f.GitHub), _f.Git, _f.GitHub, _f.Discovery,
             new UpdateCheckService(new HttpClient()), new PathDiscoveryService(), _f.Log,
             new StartupOptions(_dir), action => action(), () => Task.FromResult(false));
 

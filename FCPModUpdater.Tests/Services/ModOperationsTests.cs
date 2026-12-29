@@ -13,7 +13,7 @@ public sealed class ModOperationsTests : IDisposable
     {
         string path = root.CreateSubdirectory("mod").FullName;
         File.WriteAllText(Path.Combine(path, "original"), "");
-        Assert.ThrowsAny<IOException>(() => ModOperations.ReplaceDirectory(path, path + ".missing"));
+        Assert.ThrowsAny<IOException>(() => ModOperationService.ReplaceDirectory(path, path + ".missing"));
         Assert.True(File.Exists(Path.Combine(path, "original")));
     }
 
@@ -49,7 +49,7 @@ public sealed class ModOperationsTests : IDisposable
         });
         git.CheckoutAsync(Arg.Any<string>(), "rimworld-1.6", ct).Returns(outcome == "success");
         bool installed = outcome is "success" or "fallback";
-        var task = ModOperations.ConvertToGitAsync(git, api, mod, gameVersion: GameVersion.Parse("1.6"), ct: ct);
+        var task = new ModOperationService(git, api).ConvertToGitAsync(mod, gameVersion: GameVersion.Parse("1.6"), ct: ct);
         if (outcome == "cancel")
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task);
         else
@@ -69,7 +69,7 @@ public sealed class ModOperationsTests : IDisposable
     {
         string path = root.CreateSubdirectory("mod").FullName;
         File.WriteAllText(Path.Combine(path, "original"), "");
-        var result = await ModOperations.StageConversionAsync(path, staging =>
+        var result = await ModOperationService.StageConversionAsync(path, staging =>
         {
             Directory.CreateDirectory(staging);
             return Task.FromResult<(bool, string?)>((install, install ? null : "checkout failed"));
@@ -91,7 +91,7 @@ public sealed class ModOperationsTests : IDisposable
         string path = root.CreateSubdirectory("mod").FullName;
         var ct = new CancellationToken(canceled: true);
         var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            ModOperations.StageConversionAsync(path, staging =>
+            ModOperationService.StageConversionAsync(path, staging =>
             {
                 Directory.CreateDirectory(staging);
                 throw new OperationCanceledException(ct);

@@ -139,21 +139,18 @@ public partial class OperationDialogViewModel : ObservableObject
 {
     private readonly MainWindowViewModel _shell;
     private readonly IGitService _git;
-    private readonly IGitHubApiService _gitHub;
     private readonly GitOutputLog _log;
     private bool _cancelRemaining;
 
     public OperationDialogViewModel(
         MainWindowViewModel shell,
         IGitService git,
-        IGitHubApiService gitHub,
         GitOutputLog log,
         OperationKind kind,
         IEnumerable<OperationItemViewModel> items)
     {
         _shell = shell;
         _git = git;
-        _gitHub = gitHub;
         _log = log;
         Kind = kind;
         Items = new ObservableCollection<OperationItemViewModel>(items);
@@ -318,7 +315,7 @@ public partial class OperationDialogViewModel : ObservableObject
                 case OperationKind.Update:
                 {
                     var before = item.Mod!.CurrentCommit?.ShortHash;
-                    (success, error) = await Task.Run(() => GitModUpdater.UpdateAsync(_git, item.Mod, progress));
+                    (success, error) = await Task.Run(() => _shell.Operations.UpdateAsync(item.Mod, progress));
                     if (success)
                     {
                         GitCommitInfo? after = await _git.GetCurrentCommitAsync(item.Target);
@@ -335,18 +332,18 @@ public partial class OperationDialogViewModel : ObservableObject
                 }
                 case OperationKind.Install:
                     (success, error) = await Task.Run(() =>
-                        ModOperations.InstallAsync(_git, item.Repo!, _shell.ModsDirectory!, progress, _shell.GameVersion));
+                        _shell.Operations.InstallAsync(item.Repo!, _shell.ModsDirectory!, progress, _shell.GameVersion));
                     if (success) item.ResultText = "✓ Installed";
                     else item.CommandLine = $"$ git clone {item.Repo!.CloneUrl} · in Mods";
                     break;
                 case OperationKind.SwitchBranch:
-                    (success, error) = await Task.Run(() => ModOperations.SwitchToVersionBranchAsync(_git, item.Mod!));
+                    (success, error) = await Task.Run(() => _shell.Operations.SwitchToVersionBranchAsync(item.Mod!));
                     if (success) item.ResultText = $"✓ On {item.Mod!.VersionBranch}";
                     else item.CommandLine = $"$ git checkout {item.Mod!.VersionBranch} · in {FolderOf(item)}";
                     break;
                 default:
                     (success, error) = await Task.Run(() =>
-                        ModOperations.ConvertToGitAsync(_git, _gitHub, item.Mod!, progress, _shell.GameVersion));
+                        _shell.Operations.ConvertToGitAsync(item.Mod!, progress, _shell.GameVersion));
                     if (success)
                     {
                         item.ResultText = error is null ? "✓ Migrated to Git" : "✓ Migrated to Git with a cleanup warning";

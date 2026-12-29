@@ -69,7 +69,7 @@ public sealed class ApplyVersionIntegrationTests : IDisposable
         IReadOnlyList<GitCommitInfo> incoming = await _git.GetIncomingCommitsAsync(clone, 10, TestContext.Current.CancellationToken);
         Assert.Equal(["c3", "c2"], incoming.Select(c => c.Message));
 
-        var (ok, error) = await ModOperations.ApplyVersionAsync(_git, mod, VersionAction.FastForward, incoming[1].Hash);
+        var (ok, error) = await new ModOperationService(_git, NSubstitute.Substitute.For<IGitHubApiService>()).ApplyVersionAsync(mod, VersionAction.FastForward, incoming[1].Hash);
 
         Assert.True(ok, error);
         Assert.Equal("c2", await Head(clone));
@@ -79,10 +79,10 @@ public sealed class ApplyVersionIntegrationTests : IDisposable
     public async Task Reset_MovesToOlderCommit()
     {
         var (clone, mod) = await SetUpAsync();
-        await ModOperations.ApplyVersionAsync(_git, mod, VersionAction.FastForward, "origin/main");
+        await new ModOperationService(_git, NSubstitute.Substitute.For<IGitHubApiService>()).ApplyVersionAsync(mod, VersionAction.FastForward, "origin/main");
         IReadOnlyList<GitCommitInfo> history = await _git.GetCommitHistoryAsync(clone, 5, TestContext.Current.CancellationToken);
 
-        var (ok, _) = await ModOperations.ApplyVersionAsync(_git, mod, VersionAction.Reset, history[1].Hash);
+        var (ok, _) = await new ModOperationService(_git, NSubstitute.Substitute.For<IGitHubApiService>()).ApplyVersionAsync(mod, VersionAction.Reset, history[1].Hash);
 
         Assert.True(ok);
         Assert.Equal("c2", await Head(clone));
@@ -95,7 +95,7 @@ public sealed class ApplyVersionIntegrationTests : IDisposable
         IReadOnlyList<GitCommitInfo> dev = await _git.GetBranchCommitsAsync(clone, "dev", 5, TestContext.Current.CancellationToken);
         Assert.Equal(["d1", "c1"], dev.Select(c => c.Message));
 
-        var (ok, error) = await ModOperations.ApplyVersionAsync(_git, mod, VersionAction.SwitchBranch, dev[0].Hash, "dev");
+        var (ok, error) = await new ModOperationService(_git, NSubstitute.Substitute.For<IGitHubApiService>()).ApplyVersionAsync(mod, VersionAction.SwitchBranch, dev[0].Hash, "dev");
 
         Assert.True(ok, error);
         Assert.Equal("dev", await _git.GetCurrentBranchAsync(clone, TestContext.Current.CancellationToken));
@@ -107,9 +107,9 @@ public sealed class ApplyVersionIntegrationTests : IDisposable
     {
         var (clone, mod) = await SetUpAsync();
         IReadOnlyList<GitCommitInfo> dev = await _git.GetBranchCommitsAsync(clone, "dev", 5, TestContext.Current.CancellationToken);
-        await ModOperations.ApplyVersionAsync(_git, mod, VersionAction.FastForward, "origin/main");
+        await new ModOperationService(_git, NSubstitute.Substitute.For<IGitHubApiService>()).ApplyVersionAsync(mod, VersionAction.FastForward, "origin/main");
 
-        var (ok, error) = await ModOperations.ApplyVersionAsync(_git, mod, VersionAction.FastForward, dev[0].Hash);
+        var (ok, error) = await new ModOperationService(_git, NSubstitute.Substitute.For<IGitHubApiService>()).ApplyVersionAsync(mod, VersionAction.FastForward, dev[0].Hash);
 
         Assert.False(ok);
         Assert.Contains("Fast-forward", error);

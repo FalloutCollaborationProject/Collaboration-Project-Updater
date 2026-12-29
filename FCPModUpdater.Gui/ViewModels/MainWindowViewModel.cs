@@ -118,7 +118,10 @@ public partial class MainWindowViewModel : ObservableObject
     private readonly GitHubTokenProvider _tokens;
     private readonly Func<Task<(string? Version, string? ExecutablePath)>> _gitInfo;
 
+    internal IModOperationService Operations { get; }
+
     public MainWindowViewModel(
+        IModOperationService operations,
         IGitService git,
         IGitHubApiService gitHub,
         IModDiscoveryService discovery,
@@ -140,6 +143,7 @@ public partial class MainWindowViewModel : ObservableObject
         _settings = settings ?? SettingsStore.InMemory();
         _tokens = tokens ?? new GitHubTokenProvider(_settings, environment: () => null);
         _gitInfo = gitInfo ?? GitService.GetGitInfoAsync;
+        Operations = operations;
         _git = git;
         _gitHub = gitHub;
         scans = new ModScanCoordinator(discovery);
@@ -606,7 +610,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (mods.Count == 0)
             return;
 
-        var dialog = new OperationDialogViewModel(this, _git, _gitHub, _log, OperationKind.Update,
+        var dialog = new OperationDialogViewModel(this, _git, _log, OperationKind.Update,
             mods.Select(m => new OperationItemViewModel(m.Name, m.Path) { Mod = m }));
         Dialog = dialog;
         _ = dialog.LoadReviewAsync();
@@ -617,7 +621,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (repos.Count == 0 || ModsDirectory is null)
             return;
 
-        var dialog = new OperationDialogViewModel(this, _git, _gitHub, _log, OperationKind.Install,
+        var dialog = new OperationDialogViewModel(this, _git, _log, OperationKind.Install,
             repos.Select(r => new OperationItemViewModel(r.Name, Path.Combine(ModsDirectory, r.Name)) { Repo = r }));
         Dialog = dialog;
         _ = dialog.StartAsync();
@@ -628,7 +632,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (mods.Count == 0)
             return;
 
-        var dialog = new OperationDialogViewModel(this, _git, _gitHub, _log, OperationKind.Convert,
+        var dialog = new OperationDialogViewModel(this, _git, _log, OperationKind.Convert,
             mods.Select(m => new OperationItemViewModel(m.Name, m.Path) { Mod = m }));
         Dialog = dialog;
         _ = dialog.StartAsync();
@@ -640,7 +644,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (mods.Count == 0)
             return;
 
-        var dialog = new OperationDialogViewModel(this, _git, _gitHub, _log, OperationKind.SwitchBranch,
+        var dialog = new OperationDialogViewModel(this, _git, _log, OperationKind.SwitchBranch,
             mods.Select(m => new OperationItemViewModel(m.Name, m.Path) { Mod = m }));
         Dialog = dialog;
         _ = dialog.StartAsync();

@@ -10,6 +10,7 @@ namespace FCPModUpdater.Commands;
 
 [UsedImplicitly]
 public class ScanCommand(
+    IModOperationService operations,
     IGitService gitService,
     IGitHubApiService gitHubApiService,
     IModDiscoveryService modDiscoveryService,
@@ -32,6 +33,7 @@ public class ScanCommand(
                 : Task.FromResult<UpdateCheckResult?>(null);
 
             var menu = new InteractiveMenu(
+                operations,
                 gitService,
                 gitHubApiService,
                 modDiscoveryService,

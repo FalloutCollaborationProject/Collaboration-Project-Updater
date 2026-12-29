@@ -17,10 +17,9 @@ public enum VersionAction
 /// <summary>
 /// The file-system side of install / convert / uninstall, shared by every front end.
 /// </summary>
-public static class ModOperations
+public sealed class ModOperationService(IGitService gitService, IGitHubApiService gitHubApiService) : IModOperationService
 {
-    public static async Task<ModOperationResult> InstallAsync(
-        IGitService gitService,
+    public async Task<ModOperationResult> InstallAsync(
         RemoteRepo repo,
         string modsDirectory,
         IProgress<double>? progress = null,
@@ -63,8 +62,8 @@ public static class ModOperations
     }
 
     /// <summary>Puts a mod on its version branch at the branch tip.</summary>
-    public static async Task<ModOperationResult> SwitchToVersionBranchAsync(
-        IGitService gitService, InstalledMod mod, CancellationToken ct = default)
+    public async Task<ModOperationResult> SwitchToVersionBranchAsync(
+        InstalledMod mod, CancellationToken ct = default)
     {
         if (mod.VersionBranch is not { } branch)
             return ModOperationResult.Failed(mod.Path, $"{mod.Name} has no branch for this game version");
@@ -76,9 +75,7 @@ public static class ModOperations
     }
 
     /// <summary>Replaces a local folder with a fresh clone of its matching repository.</summary>
-    public static async Task<ModOperationResult> ConvertToGitAsync(
-        IGitService gitService,
-        IGitHubApiService gitHubApiService,
+    public async Task<ModOperationResult> ConvertToGitAsync(
         InstalledMod mod,
         IProgress<double>? progress = null,
         GameVersion? gameVersion = null,
@@ -191,8 +188,7 @@ public static class ModOperations
     /// Moves a mod to <paramref name="commit"/>. On another branch the branch is checked out first
     /// (tracking <c>origin/&lt;branch&gt;</c>), then reset to the commit when it is not the tip.
     /// </summary>
-    public static async Task<ModOperationResult> ApplyVersionAsync(
-        IGitService gitService,
+    public async Task<ModOperationResult> ApplyVersionAsync(
         InstalledMod mod,
         VersionAction action,
         string commit,
@@ -234,7 +230,7 @@ public static class ModOperations
         }
     }
 
-    public static ModOperationResult Uninstall(InstalledMod mod)
+    public ModOperationResult Uninstall(InstalledMod mod)
     {
         try
         {
@@ -245,5 +241,61 @@ public static class ModOperations
         {
             return ModOperationResult.Failed(mod.Path, ex.Message);
         }
+    }
+
+
+    public async Task<ModOperationResult> UpdateAsync(
+        InstalledMod mod,
+        IProgress<double>? progress = null,
+        CancellationToken ct = default)
+    {
+        progress?.Report(25);
+        GitOperationResult fetchResult = await gitService.FetchAsync(mod.Path, ct: ct);
+        if (!fetchResult.Success)
+        {
+            var result = await VerifyOrFailAsync(mod, "Fetch", fetchResult, ct);
+            return result with { FetchError = fetchResult };
+        }
+
+        progress?.Report(50);
+        GitOperationResult pullResult = await gitService.PullAsync(mod.Path, ct: ct);
+        progress?.Report(100);
+
+        CommitDifferenceResult comparison = await gitService.GetCommitDifferenceAsync(mod.Path, ct);
+        if (comparison.Error is { } error)
+            return ModOperationResult.Failed(mod.Path, $"Cannot verify {mod.Name}: {error}");
+        if (comparison.Behind == 0)
+        {
+            return ModOperationResult.Done(mod.Path);
+        }
+
+        if (pullResult.Success)
+        {
+            return ModOperationResult.Failed(mod.Path, $"Pull completed for {mod.Name}, but it is still {comparison.Behind} commit(s) behind");
+        }
+
+        return ModOperationResult.Failed(mod.Path, $"Pull failed for {mod.Name}: {FormatGitFailure(pullResult)}");
+    }
+
+    private async Task<ModOperationResult> VerifyOrFailAsync(
+        InstalledMod mod,
+        string operation,
+        GitOperationResult result,
+        CancellationToken ct)
+    {
+        CommitDifferenceResult comparison = await gitService.GetCommitDifferenceAsync(mod.Path, ct);
+        if (comparison.Error is { } error)
+            return ModOperationResult.Failed(mod.Path, $"Cannot verify {mod.Name}: {error}");
+        if (comparison.Behind == 0)
+        {
+            return ModOperationResult.Done(mod.Path);
+        }
+
+        return ModOperationResult.Failed(mod.Path, $"{operation} failed for {mod.Name}: {FormatGitFailure(result)}");
+    }
+
+    private static string FormatGitFailure(GitOperationResult result)
+    {
+        return result.Error ?? $"git exited with code {result.ExitCode}";
     }
 }

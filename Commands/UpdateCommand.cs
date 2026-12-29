@@ -11,7 +11,7 @@ namespace FCPModUpdater.Commands;
 
 [UsedImplicitly]
 public class UpdateCommand(
-    IGitService gitService,
+    IModOperationService operations,
     IModDiscoveryService modDiscoveryService,
     UpdateCheckService updateCheckService,
     SettingsStore settingsStore) : AsyncCommand<UpdateSettings>
@@ -74,7 +74,7 @@ public class UpdateCommand(
                 "Updating mods",
                 updateableMods,
                 installedMod => installedMod.Name,
-                async (mod, progress) => await GitModUpdater.UpdateAsync(gitService, mod, progress, ct),
+                async (mod, progress) => await operations.UpdateAsync(mod, progress, ct),
                 ParallelRunner.ResolveParallelism(updateableMods.Count,
                     settings.Parallel ?? settingsStore.Current.EffectiveUpdateParallelism));
 

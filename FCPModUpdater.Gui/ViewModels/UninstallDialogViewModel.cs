@@ -39,7 +39,7 @@ public partial class UninstallDialogViewModel(MainWindowViewModel shell, IReadOn
 
         foreach (InstalledMod mod in Mods)
         {
-            var (success, error) = ModOperations.Uninstall(mod);
+            var (success, error) = shell.Operations.Uninstall(mod);
             if (!success)
                 failures.Add($"{mod.Name}: {error}");
         }

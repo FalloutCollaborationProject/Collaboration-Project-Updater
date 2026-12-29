@@ -7,6 +7,7 @@ namespace FCPModUpdater.UI;
 
 public class InteractiveMenu
 {
+    private readonly IModOperationService operations;
     private readonly IGitService _gitService;
     private readonly IGitHubApiService _gitHubApiService;
     private readonly IModDiscoveryService _modDiscoveryService;
@@ -19,6 +20,7 @@ public class InteractiveMenu
     private bool _updateNotificationShown;
 
     public InteractiveMenu(
+        IModOperationService operations,
         IGitService gitService,
         IGitHubApiService gitHubApiService,
         IModDiscoveryService modDiscoveryService,
@@ -27,6 +29,7 @@ public class InteractiveMenu
         SettingsMenu? settingsMenu = null,
         SettingsStore? settingsStore = null)
     {
+        this.operations = operations;
         _settingsStore = settingsStore;
         _settingsMenu = settingsMenu;
         _gitService = gitService;
@@ -247,7 +250,7 @@ public class InteractiveMenu
             "Updating mods",
             selected.ToList(),
             mod => mod.Name,
-            async (mod, progress) => await GitModUpdater.UpdateAsync(_gitService, mod, progress, ct),
+            async (mod, progress) => await operations.UpdateAsync(mod, progress, ct),
             ResolveParallelism(selected.Count));
 
         ModTableRenderer.RenderUpdateSummary(results);
@@ -318,7 +321,7 @@ public class InteractiveMenu
             selectedRepos.ToList(),
             repo => repo.Name,
             async (repo, progress) =>
-                await ModOperations.InstallAsync(_gitService, repo, _modsDirectory, progress, GameVersion, ct),
+                await operations.InstallAsync(repo, _modsDirectory, progress, GameVersion, ct),
             // The same repo name in two categories would clone into one folder: keep those one at a time.
             selectedRepos.Select(r => r.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == selectedRepos.Count
                 ? ResolveParallelism(selectedRepos.Count)
@@ -384,7 +387,7 @@ public class InteractiveMenu
 
         foreach (InstalledMod mod in selected)
         {
-            var (success, error) = ModOperations.Uninstall(mod);
+            var (success, error) = operations.Uninstall(mod);
             results.Add((mod.Name, success, error));
         }
 
@@ -433,7 +436,7 @@ public class InteractiveMenu
             items: selected.ToList(),
             nameSelector: mod => mod.Name,
             action: async (mod, progress) =>
-                await ModOperations.ConvertToGitAsync(_gitService, _gitHubApiService, mod, progress, GameVersion, ct),
+                await operations.ConvertToGitAsync(mod, progress, GameVersion, ct),
             maxParallelism: ResolveParallelism(selected.Count));
 
         ModTableRenderer.RenderUpdateSummary(results);
@@ -543,7 +546,7 @@ public class InteractiveMenu
             "Switching branches",
             selected,
             mod => mod.Name,
-            async (mod, _) => await ModOperations.SwitchToVersionBranchAsync(_gitService, mod, ct));
+            async (mod, _) => await operations.SwitchToVersionBranchAsync(mod, ct));
 
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
@@ -587,11 +590,11 @@ public class InteractiveMenu
         if (branch == "Exit")
             return;
 
-        var success = await ProgressReporter.WithStatusAsync(
+        var operation = await ProgressReporter.WithStatusAsync(
             $"Switching to {branch}...",
-            async () => await _gitService.CheckoutAsync(mod.Path, branch, ct));
+            async () => await operations.ApplyVersionAsync(mod, VersionAction.Checkout, branch, ct: ct));
 
-        AnsiConsole.MarkupLine(success
+        AnsiConsole.MarkupLine(operation.Success
             ? $"[green]Switched to branch '{branch}'[/]"
             : $"[red]Failed to switch to branch '{branch}'[/]");
 
@@ -638,11 +641,11 @@ public class InteractiveMenu
 
                 var label = manualHash.Length > 7 ? manualHash[..7] : manualHash;
 
-                var success = await ProgressReporter.WithStatusAsync(
+                var operation = await ProgressReporter.WithStatusAsync(
                     $"Checking out {label}...",
-                    async () => await _gitService.CheckoutAsync(mod.Path, manualHash, ct));
+                    async () => await operations.ApplyVersionAsync(mod, VersionAction.Checkout, manualHash, ct: ct));
 
-                if (success)
+                if (operation.Success)
                 {
                     AnsiConsole.MarkupLine($"[green]Checked out commit {label}[/]");
                     AnsiConsole.MarkupLine("[yellow]Note: You are now in 'detached HEAD' state.[/]");
@@ -669,11 +672,11 @@ public class InteractiveMenu
                     return;
 
                 var currentBranch = mod.Branch ?? "HEAD";
-                var success = await ProgressReporter.WithStatusAsync(
+                var operation = await ProgressReporter.WithStatusAsync(
                     $"Resetting {currentBranch} to {commit.ShortHash}...",
-                    async () => await _gitService.ResetToCommitAsync(mod.Path, commit.Hash, ct));
+                    async () => await operations.ApplyVersionAsync(mod, VersionAction.Reset, commit.Hash, ct: ct));
 
-                AnsiConsole.MarkupLine(success
+                AnsiConsole.MarkupLine(operation.Success
                     ? $"[green]Reset branch '{currentBranch}' to commit {commit.ShortHash}[/]"
                     : $"[red]Failed to reset to commit {commit.ShortHash}[/]");
                 break;

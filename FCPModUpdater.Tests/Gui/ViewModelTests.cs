@@ -40,7 +40,7 @@ internal sealed class ShellFixture
         var updateCheck = new UpdateCheckService(new HttpClient(new OfflineHandler())
             { BaseAddress = new Uri("https://api.github.invalid") });
 
-        Shell = new MainWindowViewModel(Git, GitHub, Discovery, updateCheck, new PathDiscoveryService(), Log,
+        Shell = new MainWindowViewModel(new ModOperationService(Git, GitHub), Git, GitHub, Discovery, updateCheck, new PathDiscoveryService(), Log,
             new StartupOptions(modsDirectory), action => action(), () => Task.FromResult(true),
             settings: Settings, gitInfo: () => Task.FromResult<(string?, string?)>(("git version 2.47.1", "/usr/bin/git")),
             appUpdater: appUpdater, changelog: changelog);
@@ -227,7 +227,7 @@ public sealed class ViewModelTests : IDisposable
     [Fact]
     public async Task Initialize_WithoutGit_ShowsGitMissingAndDoesNotScan()
     {
-        var shell = new MainWindowViewModel(_f.Git, _f.GitHub, _f.Discovery,
+        var shell = new MainWindowViewModel(new ModOperationService(_f.Git, _f.GitHub), _f.Git, _f.GitHub, _f.Discovery,
             new UpdateCheckService(new HttpClient()), new PathDiscoveryService(), _f.Log,
             new StartupOptions(_dir), action => action(), () => Task.FromResult(false));
 

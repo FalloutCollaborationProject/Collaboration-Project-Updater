@@ -33,6 +33,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IGitService>(sp => new GitService(
             sp.GetService<IGitOutputSink>(), sp.GetRequiredService<GitHubTokenProvider>()));
+        services.AddSingleton<IModOperationService, ModOperationService>();
         services.AddSingleton<IModDiscoveryService, ModDiscoveryService>();
         services.AddSingleton<PathDiscoveryService>();
 

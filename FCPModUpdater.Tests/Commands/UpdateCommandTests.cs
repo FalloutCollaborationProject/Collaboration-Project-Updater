@@ -25,7 +25,7 @@ public class UpdateCommandFilterTests
         var discovery = Substitute.For<IModDiscoveryService>();
         using var client = new HttpClient();
         var store = SettingsStore.InMemory(new AppSettings { CheckForUpdatesOnLaunch = false });
-        var command = new UpdateCommand(git, discovery, new UpdateCheckService(client), store);
+        var command = new UpdateCommand(new ModOperationService(git, Substitute.For<IGitHubApiService>()), discovery, new UpdateCheckService(client), store);
         var directory = new DirectoryInfo(Path.GetTempPath());
         var mods = new List<InstalledMod>
         {
