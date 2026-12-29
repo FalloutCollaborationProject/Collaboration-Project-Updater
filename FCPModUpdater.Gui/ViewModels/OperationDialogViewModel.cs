@@ -263,18 +263,18 @@ public partial class OperationDialogViewModel : ObservableObject
         {
             Results = await ModBatch.RunAsync(Items.ToList(), item => item.Target, _shell.UpdateParallelism,
                 async (item, _) =>
-            {
-                if (_cancelRemaining)
                 {
-                    item.State = ItemState.Skipped;
-                    item.ResultText = "Skipped";
-                    return new ModOperationResult(item.Target, ModOperationStatus.Skipped, ModChangeKind.None);
-                }
+                    if (_cancelRemaining)
+                    {
+                        item.State = ItemState.Skipped;
+                        item.ResultText = "Skipped";
+                        return new ModOperationResult(item.Target, ModOperationStatus.Skipped, ModChangeKind.None);
+                    }
 
-                ModOperationResult result = await RunItemAsync(item);
-                UpdateOverall();
-                return result;
-            }, switchBranches: Kind == OperationKind.SwitchBranch);
+                    ModOperationResult result = await RunItemAsync(item);
+                    UpdateOverall();
+                    return result;
+                }, switchBranches: Kind == OperationKind.SwitchBranch);
         }
         finally
         {
@@ -384,7 +384,7 @@ public partial class OperationDialogViewModel : ObservableObject
         if (item is null || Kind != OperationKind.Update)
             return;
 
-        // GitModUpdater reports coarse checkpoints (25 fetch, 50 pull); fill in between from git's own percent.
+        // UpdateAsync reports coarse checkpoints (25 fetch, 50 pull); fill in between from git's own percent.
         item.Percent = Math.Max(item.Percent, Math.Min(99, item.BasePercent + percent * 0.25));
         UpdateOverall();
     }
@@ -434,7 +434,7 @@ public partial class OperationDialogViewModel : ObservableObject
         if (IsRunning)
             return;
 
-        _shell.CloseDialog(rescan: IsResults);
+        _shell.CloseDialog(Results);
     }
 
     [RelayCommand]
@@ -448,7 +448,7 @@ public partial class OperationDialogViewModel : ObservableObject
     [RelayCommand]
     private void Resolve(OperationItemViewModel item)
     {
-        _shell.CloseDialog(rescan: true);
+        _shell.CloseDialog(Results);
         _shell.OpenVersions(item.Target);
     }
 

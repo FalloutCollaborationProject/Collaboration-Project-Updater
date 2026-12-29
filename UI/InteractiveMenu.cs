@@ -191,11 +191,21 @@ public class InteractiveMenu
         }
     }
 
-    private async Task RefreshModsAsync(CancellationToken ct)
+    private ModScanResult? snapshot;
+
+    private async Task RefreshModsAsync(CancellationToken ct, IReadOnlyList<ModOperationResult>? results = null)
     {
+        if (results != null && results.All(r => r.Change == ModChangeKind.None && !r.RequiresFullScan))
+            return;
+
+        ModScanResult? current = snapshot;
+        snapshot = null;
         ModScanResult scan = await ProgressReporter.WithStatusAsync(
-            "Scanning mods directory...",
-            async () => await _modDiscoveryService.DiscoverModsAsync(_modsDirectory, ct: ct));
+            results is null ? "Scanning mods directory..." : "Refreshing affected mods...",
+            () => current != null && results != null
+                ? _modDiscoveryService.RefreshModsAsync(current, results, ct)
+                : _modDiscoveryService.DiscoverModsAsync(_modsDirectory, ct: ct));
+        snapshot = scan;
         _mods = scan.Mods;
         GameVersion = scan.GameVersion;
         catalog = scan.Catalog;
@@ -256,7 +266,7 @@ public class InteractiveMenu
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
 
-        await RefreshModsAsync(ct);
+        await RefreshModsAsync(ct, results);
         return false;
     }
 
@@ -326,7 +336,7 @@ public class InteractiveMenu
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
 
-        await RefreshModsAsync(ct);
+        await RefreshModsAsync(ct, results);
         return false;
     }
 
@@ -384,7 +394,7 @@ public class InteractiveMenu
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
 
-        await RefreshModsAsync(ct);
+        await RefreshModsAsync(ct, results);
         return false;
     }
 
@@ -432,7 +442,7 @@ public class InteractiveMenu
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
 
-        await RefreshModsAsync(ct);
+        await RefreshModsAsync(ct, results);
         return false;
     }
 
@@ -506,7 +516,6 @@ public class InteractiveMenu
                 break;
         }
 
-        await RefreshModsAsync(ct);
         return false;
     }
 
@@ -540,7 +549,7 @@ public class InteractiveMenu
 
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
-        await RefreshModsAsync(ct);
+        await RefreshModsAsync(ct, results);
     }
 
     private async Task<bool> HandleSettingsAsync(CancellationToken ct)
@@ -589,6 +598,7 @@ public class InteractiveMenu
             : $"[red]Failed to switch to branch '{branch}'[/]");
 
         WaitForKey();
+        await RefreshModsAsync(ct, [operation]);
     }
 
     private async Task HandleCommitCheckoutAsync(InstalledMod mod, CancellationToken ct)
@@ -613,6 +623,7 @@ public class InteractiveMenu
                     "Enter commit hash manually"
                 ), ct);
 
+        ModOperationResult operation;
         switch (method)
         {
             case "Exit":
@@ -631,7 +642,7 @@ public class InteractiveMenu
 
                 var label = manualHash.Length > 7 ? manualHash[..7] : manualHash;
 
-                var operation = await ProgressReporter.WithStatusAsync(
+                operation = await ProgressReporter.WithStatusAsync(
                     $"Checking out {label}...",
                     async () => await operations.ApplyVersionAsync(mod, VersionAction.Checkout, manualHash, ct: ct));
 
@@ -662,7 +673,7 @@ public class InteractiveMenu
                     return;
 
                 var currentBranch = mod.Branch ?? "HEAD";
-                var operation = await ProgressReporter.WithStatusAsync(
+                operation = await ProgressReporter.WithStatusAsync(
                     $"Resetting {currentBranch} to {commit.ShortHash}...",
                     async () => await operations.ApplyVersionAsync(mod, VersionAction.Reset, commit.Hash, ct: ct));
 
@@ -674,6 +685,7 @@ public class InteractiveMenu
         }
 
         WaitForKey();
+        await RefreshModsAsync(ct, [operation]);
     }
 
     private async Task<bool> HandleClearCacheAndRefreshAsync(CancellationToken ct)

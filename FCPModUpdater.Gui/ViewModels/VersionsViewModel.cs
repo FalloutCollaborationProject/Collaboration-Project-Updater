@@ -279,7 +279,7 @@ public partial class VersionsViewModel : ObservableObject
         IsBusy = true;
         ResultMessage = null;
 
-        bool success;
+        ModOperationResult operation;
         string ok, failed;
 
         try
@@ -289,7 +289,7 @@ public partial class VersionsViewModel : ObservableObject
                 case VersionTab.Branches:
                 {
                     var branch = SelectedBranch!.Name;
-                    (success, _) = await _shell.Operations.ApplyVersionAsync(mod.Mod, VersionAction.Checkout, branch);
+                    operation = await _shell.Operations.ApplyVersionAsync(mod.Mod, VersionAction.Checkout, branch);
                     ok = $"Switched to branch '{branch}'.";
                     failed = $"Failed to switch to branch '{branch}'. See Git output for details.";
                     break;
@@ -298,7 +298,7 @@ public partial class VersionsViewModel : ObservableObject
                 {
                     HistoryCommitViewModel commit = SelectedCommit!;
                     var current = mod.Mod.Branch ?? "HEAD";
-                    (success, _) = await _shell.Operations.ApplyVersionAsync(mod.Mod, VersionAction.Reset, commit.Commit.Hash);
+                    operation = await _shell.Operations.ApplyVersionAsync(mod.Mod, VersionAction.Reset, commit.Commit.Hash);
                     ok = $"Reset branch '{current}' to commit {commit.Hash}.";
                     failed = $"Failed to reset to commit {commit.Hash}. See Git output for details.";
                     break;
@@ -307,7 +307,7 @@ public partial class VersionsViewModel : ObservableObject
                 {
                     var hash = ManualHash.Trim();
                     var label = hash.Length > 7 ? hash[..7] : hash;
-                    (success, _) = await _shell.Operations.ApplyVersionAsync(mod.Mod, VersionAction.Checkout, hash);
+                    operation = await _shell.Operations.ApplyVersionAsync(mod.Mod, VersionAction.Checkout, hash);
                     ok = $"Checked out commit {label}. You are now in detached HEAD state.";
                     failed = $"Failed to check out commit {label}. See Git output for details.";
                     break;
@@ -316,18 +316,17 @@ public partial class VersionsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            success = false;
+            operation = ModOperationResult.Failed(mod.Path, ex.Message);
             ok = "";
             failed = ex.Message;
         }
 
         IsBusy = false;
 
+        bool success = operation.Success;
         if (success)
-        {
             ManualHash = "";
-            await _shell.RescanAsync();
-        }
+        await _shell.RefreshModsAsync([operation]);
 
         ResultIsError = !success;
         ResultMessage = success ? ok : failed;

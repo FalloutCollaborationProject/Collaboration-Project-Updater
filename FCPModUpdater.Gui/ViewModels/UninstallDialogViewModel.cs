@@ -35,27 +35,22 @@ public partial class UninstallDialogViewModel(MainWindowViewModel shell, IReadOn
     [RelayCommand(CanExecute = nameof(IsConfirmed))]
     private void Delete()
     {
-        var failures = new List<string>();
-
-        foreach (InstalledMod mod in Mods)
-        {
-            var (success, error) = shell.Operations.Uninstall(mod);
-            if (!success)
-                failures.Add($"{mod.Name}: {error}");
-        }
+        var results = Mods.Select(shell.Operations.Uninstall).ToList();
+        var failures = results.Where(r => !r.Success)
+            .Select(r => $"{Path.GetFileName(r.Path)}: {r.Error}").ToList();
 
         if (failures.Count > 0)
         {
             // Stay open so the failure is visible; whatever was deleted shows up on the next scan.
             Error = string.Join("\n", failures);
             ConfirmText = "";
-            _ = shell.RescanAsync();
+            _ = shell.RefreshModsAsync(results);
             return;
         }
 
-        shell.CloseDialog(rescan: true);
+        shell.CloseDialog(results);
     }
 
     [RelayCommand]
-    private void Cancel() => shell.CloseDialog(rescan: HasError);
+    private void Cancel() => shell.CloseDialog();
 }

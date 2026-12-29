@@ -16,10 +16,13 @@ internal sealed class ModScanCoordinator(IModDiscoveryService discovery)
         return request;
     }
 
-    public Task<ModScanResult> ScanAsync(string directory, bool refresh, CancellationToken ct)
+    public Task<ModScanResult> ScanAsync(string directory, bool refresh, ModScanResult? snapshot,
+        IReadOnlyList<ModOperationResult>? changes, CancellationToken ct)
     {
         // Directory enumeration and Git work must stay off the UI thread.
-        return Task.Run(() => discovery.DiscoverModsAsync(directory, refresh: refresh, ct: ct), ct);
+        return Task.Run(() => snapshot != null && changes != null
+            ? discovery.RefreshModsAsync(snapshot, changes, ct)
+            : discovery.DiscoverModsAsync(directory, refresh: refresh, ct: ct), ct);
     }
 
     public bool Finish(CancellationTokenSource request)

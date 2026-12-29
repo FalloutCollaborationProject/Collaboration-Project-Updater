@@ -272,16 +272,17 @@ public partial class VersionMenuViewModel : ObservableObject
         Error = null;
         try
         {
-            var (success, error) = await _page.Shell.Operations.ApplyVersionAsync(_mod, action, Picked.Commit.Hash,
+            ModOperationResult operation = await _page.Shell.Operations.ApplyVersionAsync(_mod, action, Picked.Commit.Hash,
                 IsOtherBranch ? Branch : null);
-            if (!success)
+            if (!operation.Success)
             {
-                Error = $"{error}. See Git output for details.";
+                Error = $"{operation.Error}. See Git output for details.";
+                await _page.Shell.RefreshModsAsync([operation]);
                 return;
             }
 
             Close();
-            await _page.Shell.RescanAsync();
+            await _page.Shell.RefreshModsAsync([operation]);
         }
         catch (Exception ex)
         {

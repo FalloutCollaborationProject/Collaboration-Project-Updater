@@ -437,8 +437,11 @@ public partial class MainWindowViewModel : ObservableObject
         await RescanAsync();
     }
 
+    private ModScanResult? snapshot;
+
     private void ClearScan()
     {
+        snapshot = null;
         Mods = [];
         OrgRepos = [];
         GameVersionSource = GameVersionSource.None;
@@ -448,7 +451,18 @@ public partial class MainWindowViewModel : ObservableObject
 
     private Task CheckForAppUpdateAsync() => Updates.CheckAsync();
 
-    public async Task RescanAsync(bool clearCache = false)
+    public Task RescanAsync(bool clearCache = false) => ScanAsync(clearCache, null);
+
+    internal Task RefreshModsAsync(IReadOnlyList<ModOperationResult> changes)
+    {
+        if (changes.All(r => r.Change == ModChangeKind.None && !r.RequiresFullScan))
+            return Task.CompletedTask;
+
+        // Overlapping refreshes must include the targets from the superseded request.
+        return IsScanning ? RescanAsync(clearCache: true) : ScanAsync(false, changes);
+    }
+
+    private async Task ScanAsync(bool clearCache, IReadOnlyList<ModOperationResult>? changes)
     {
         if (ModsDirectory is not { } directory)
             return;
@@ -470,13 +484,17 @@ public partial class MainWindowViewModel : ObservableObject
                 return;
             }
 
-            _log.BeginScan(directory);
+            var targets = snapshot == null || changes == null || changes.Any(r => r.RequiresFullScan)
+                ? null
+                : changes.Where(r => r.Change != ModChangeKind.None).Select(r => r.Path).ToHashSet();
+            _log.BeginScan(directory, targets);
             var watch = Stopwatch.StartNew();
 
-            ModScanResult scan = await scans.ScanAsync(directory, clearCache, request.Token);
+            ModScanResult scan = await scans.ScanAsync(directory, clearCache, snapshot, changes, request.Token);
             request.Token.ThrowIfCancellationRequested();
             await _log.FlushAsync();
             request.Token.ThrowIfCancellationRequested();
+            snapshot = scan;
             Mods = scan.Mods;
             OrgRepos = scan.Catalog.Repositories;
             GameVersionSource = scan.VersionSource;
@@ -484,13 +502,15 @@ public partial class MainWindowViewModel : ObservableObject
             LastScanned = scan.CompletedAt;
             if (scan.Catalog.State != CatalogState.Complete)
                 ScanError = $"Repository catalog is {scan.Catalog.State}";
-            _log.EndScan(Mods, watch.Elapsed, GameVersion?.Short);
+            var inspected = targets == null ? Mods : Mods.Where(m => targets.Contains(m.Path)).ToArray();
+            _log.EndScan(inspected, watch.Elapsed, GameVersion?.Short);
         }
         catch (Exception ex)
         {
             // A superseded request may fail even if its dependencies ignore cancellation.
             if (!request.IsCancellationRequested)
             {
+                snapshot = null;
                 ScanError = ex.Message;
                 _log.AbortScan();
             }
@@ -656,10 +676,10 @@ public partial class MainWindowViewModel : ObservableObject
             Dialog = new UninstallDialogViewModel(this, mods);
     }
 
-    public void CloseDialog(bool rescan)
+    public void CloseDialog(IReadOnlyList<ModOperationResult>? changes = null)
     {
         Dialog = null;
-        if (rescan)
-            _ = RescanAsync();
+        if (changes != null)
+            _ = RefreshModsAsync(changes);
     }
 }

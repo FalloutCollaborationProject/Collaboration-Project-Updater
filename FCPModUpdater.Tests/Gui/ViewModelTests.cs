@@ -32,6 +32,8 @@ internal sealed class ShellFixture
                 return new ModScanResult(directory, version, source, Mods.ToArray(),
                     new RepositoryCatalog(Repos.ToArray()), DateTimeOffset.UtcNow);
             });
+        Discovery.RefreshModsAsync(Arg.Any<ModScanResult>(), Arg.Any<IReadOnlyList<ModOperationResult>>(),
+            Arg.Any<CancellationToken>()).Returns(call => call.Arg<ModScanResult>() with { Mods = Mods.ToArray() });
         GitHub.GetOrganizationReposAsync(Arg.Any<CancellationToken>()).Returns(_ => Repos.ToList());
         GitHub.Categories.Returns(ModCategories.BuiltIn);
         Git.GetIncomingCommitsAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
@@ -316,6 +318,22 @@ public sealed class ViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task OperationRefreshKeepsFullScanTimeAndSkipsUnchangedTargets()
+    {
+        await _f.Shell.InitializeAsync();
+        var timestamp = _f.Shell.LastScanned;
+        var mod = ShellFixture.GitMod("New", ModStatus.UpToDate, _dir);
+        _f.Mods.Add(mod);
+        await _f.Shell.RefreshModsAsync([ModOperationResult.Failed(mod.Path, "staging failed", ModChangeKind.None)]);
+        Assert.Empty(_f.Shell.Mods);
+        await _f.Shell.RefreshModsAsync([ModOperationResult.Done(mod.Path)]);
+        Assert.Same(mod, Assert.Single(_f.Shell.Mods));
+        Assert.Equal(timestamp, _f.Shell.LastScanned);
+        await _f.Discovery.ReceivedWithAnyArgs(1).RefreshModsAsync(default!, default!, TestContext.Current.CancellationToken);
+        await _f.Discovery.ReceivedWithAnyArgs(1).DiscoverModsAsync(default!, ct: TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
     public async Task UpdateDialog_RunsSelectedMods_AndSummarisesFailures()
     {
         InstalledMod good = ShellFixture.GitMod("Good", ModStatus.Behind, _dir, behind: 1);
@@ -350,6 +368,12 @@ public sealed class ViewModelTests : IDisposable
         OperationItemViewModel badItem = dialog.Items.Single(i => i.Name == "Bad");
         Assert.Equal(ItemState.Failed, badItem.State);
         Assert.Contains("local changes would be overwritten", badItem.Error);
+        Assert.Equal([good.Path, bad.Path], dialog.Results.Select(r => r.Path));
+        dialog.CloseCommand.Execute(null);
+        for (int i = 0; i < 200 && _f.Shell.IsScanning; i++)
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        await _f.Discovery.Received(1).RefreshModsAsync(Arg.Any<ModScanResult>(), dialog.Results,
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
