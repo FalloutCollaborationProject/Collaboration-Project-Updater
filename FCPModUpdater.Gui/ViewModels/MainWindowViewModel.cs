@@ -108,7 +108,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     private readonly IGitService _git;
     private readonly IGitHubApiService _gitHub;
-    private readonly IModDiscoveryService _discovery;
+    private readonly ModScanCoordinator scans;
     private readonly PathDiscoveryService _paths;
     private readonly GitOutputLog _log;
     private readonly StartupOptions _options;
@@ -142,7 +142,7 @@ public partial class MainWindowViewModel : ObservableObject
         _gitInfo = gitInfo ?? GitService.GetGitInfoAsync;
         _git = git;
         _gitHub = gitHub;
-        _discovery = discovery;
+        scans = new ModScanCoordinator(discovery);
         _paths = paths;
         _log = log;
         _options = options;
@@ -428,18 +428,30 @@ public partial class MainWindowViewModel : ObservableObject
         }
 
         ModsDirectory = full;
-        LastScanned = null;
-        Settings.RefreshFolder();
+        ClearScan();
+        NotifyModsChanged();
         await RescanAsync();
+    }
+
+    private void ClearScan()
+    {
+        Mods = [];
+        OrgRepos = [];
+        GameVersionSource = GameVersionSource.None;
+        GameVersion = null;
+        LastScanned = null;
     }
 
     private Task CheckForAppUpdateAsync() => Updates.CheckAsync();
 
     public async Task RescanAsync(bool clearCache = false)
     {
-        if (IsScanning || ModsDirectory is not { } directory)
+        if (ModsDirectory is not { } directory)
             return;
 
+        if (IsScanning)
+            _log.AbortScan();
+        using CancellationTokenSource request = scans.Begin();
         IsScanning = true;
         ScanError = null;
         Install.OnScanStarted();
@@ -450,16 +462,17 @@ public partial class MainWindowViewModel : ObservableObject
             if (!Directory.Exists(directory))
             {
                 ScanError = $"Folder not found: {directory}";
-                Mods = [];
+                ClearScan();
                 return;
             }
 
             _log.BeginScan(directory);
             var watch = Stopwatch.StartNew();
 
-            // Discovery walks the folder synchronously before its first await; keep that off the UI thread.
-            ModScanResult scan = await Task.Run(() => _discovery.DiscoverModsAsync(directory, refresh: clearCache));
+            ModScanResult scan = await scans.ScanAsync(directory, clearCache, request.Token);
+            request.Token.ThrowIfCancellationRequested();
             await _log.FlushAsync();
+            request.Token.ThrowIfCancellationRequested();
             Mods = scan.Mods;
             OrgRepos = scan.Catalog.Repositories;
             GameVersionSource = scan.VersionSource;
@@ -471,12 +484,20 @@ public partial class MainWindowViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ScanError = ex.Message;
+            // A superseded request may fail even if its dependencies ignore cancellation.
+            if (!request.IsCancellationRequested)
+            {
+                ScanError = ex.Message;
+                _log.AbortScan();
+            }
         }
         finally
         {
-            IsScanning = false;
-            NotifyModsChanged();
+            if (scans.Finish(request))
+            {
+                IsScanning = false;
+                NotifyModsChanged();
+            }
         }
     }
 

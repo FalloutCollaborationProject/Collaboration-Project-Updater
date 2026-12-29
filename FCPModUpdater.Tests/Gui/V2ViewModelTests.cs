@@ -46,6 +46,60 @@ public sealed class V2ViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task FailedRefreshKeepsSnapshotAndAllowsRetry()
+    {
+        var f = new ShellFixture(_dir);
+        f.Mods.Add(ShellFixture.GitMod("existing", ModStatus.Behind, _dir));
+        await f.Shell.InitializeAsync();
+        f.Discovery.DiscoverModsAsync(_dir, refresh: true, ct: Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<ModScanResult>(new IOException("scan failed")));
+
+        await f.Shell.RescanAsync(clearCache: true);
+        Assert.False(f.Shell.IsScanning);
+        Assert.Equal("scan failed", f.Shell.ScanError);
+        Assert.Equal("existing", Assert.Single(f.Shell.Mods).Name);
+
+        f.Mods.Clear();
+        await f.Shell.RescanAsync();
+        Assert.Empty(f.Shell.Mods);
+        Assert.Null(f.Shell.ScanError);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FolderChangeRejectsLateResultsAndFailures(bool fail)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var f = new ShellFixture(_dir);
+        await f.Shell.InitializeAsync();
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = new TaskCompletionSource<ModScanResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.Discovery.DiscoverModsAsync(_dir, ct: Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            started.SetResult(call.Arg<CancellationToken>());
+            return pending.Task;
+        });
+
+        Task first = f.Shell.RescanAsync();
+        CancellationToken original = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+        string other = Directory.CreateDirectory(Path.Combine(_dir, "other")).FullName;
+        f.Mods.Add(ShellFixture.GitMod("new", ModStatus.Behind, other));
+        await f.Shell.UseFolderAsync(other, FolderOrigin.Picked);
+        Assert.True(original.IsCancellationRequested);
+        if (fail)
+            pending.SetException(new IOException("obsolete"));
+        else
+            pending.SetResult(new ModScanResult(_dir, null, default, [], new RepositoryCatalog([]), DateTimeOffset.MinValue));
+        await first;
+
+        Assert.Equal("new", Assert.Single(f.Shell.Mods).Name);
+        Assert.Null(f.Shell.ScanError);
+        Assert.False(f.Shell.IsScanning);
+        Assert.Equal(other, f.Shell.ModsDirectory);
+    }
+
+    [Fact]
     public async Task CommitMenu_StartsOnHead_AndLabelsEachChoice()
     {
         var (_, row) = await RowAsync();

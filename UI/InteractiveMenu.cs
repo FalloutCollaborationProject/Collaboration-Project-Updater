@@ -37,7 +37,7 @@ public class InteractiveMenu
     }
 
     private GameVersion? GameVersion { get; set; }
-    private IReadOnlyList<RemoteRepo> repositories = [];
+    private RepositoryCatalog catalog = new([]);
 
     public async Task RunAsync(CancellationToken ct = default)
     {
@@ -47,6 +47,8 @@ public class InteractiveMenu
         while (!ct.IsCancellationRequested)
         {
             AnsiConsole.Clear();
+            if (catalog.State != CatalogState.Complete)
+                AnsiConsole.MarkupLine($"[yellow]Repository catalog is {catalog.State}[/]");
             ModTableRenderer.RenderModTable(_mods, _gitHubApiService.RemainingRateLimit,
                 _gitHubApiService.RateLimitReset, GameVersion, _gitHubApiService.Categories);
 
@@ -192,9 +194,7 @@ public class InteractiveMenu
             async () => await _modDiscoveryService.DiscoverModsAsync(_modsDirectory, ct: ct));
         _mods = scan.Mods;
         GameVersion = scan.GameVersion;
-        repositories = scan.Catalog.Repositories;
-        if (scan.Catalog.State != CatalogState.Complete)
-            AnsiConsole.MarkupLine($"[yellow]Repository catalog is {scan.Catalog.State}[/]");
+        catalog = scan.Catalog;
     }
 
     private async Task<bool> HandleUpdateAsync(CancellationToken ct)
@@ -263,7 +263,7 @@ public class InteractiveMenu
 
     private async Task<bool> HandleInstallAsync(CancellationToken ct)
     {
-        IReadOnlyList<RemoteRepo> orgRepos = repositories;
+        IReadOnlyList<RemoteRepo> orgRepos = catalog.Repositories;
         IReadOnlyList<ModCategory> categories = _gitHubApiService.Categories;
         ModCategory? category = null;
         if (categories.Count > 1)
@@ -551,8 +551,11 @@ public class InteractiveMenu
 
     private async Task<bool> HandleSettingsAsync(CancellationToken ct)
     {
+        AppSettings? previous = _settingsStore?.Current;
         if (_settingsMenu != null)
             await _settingsMenu.RunAsync(ct);
+        if (previous != _settingsStore?.Current)
+            await RefreshModsAsync(ct);
         return false;
     }
 

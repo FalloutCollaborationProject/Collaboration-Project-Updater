@@ -207,6 +207,15 @@ public sealed partial class GitOutputLog(Action<Action> post) : IGitOutputSink
         Add(new LogLine(DateTimeOffset.Now, "", "", $"── Refresh started · {modsDirectory}", LogKind.Section));
     }
 
+    internal void AbortScan()
+    {
+        if (!_scanning)
+            return;
+
+        _scanning = false;
+        Add(new LogLine(DateTimeOffset.Now, "", "", "── Refresh interrupted", LogKind.Section));
+    }
+
     /// <summary>Call on the UI thread when a scan ends; adds warnings git itself does not report.</summary>
     public void EndScan(IReadOnlyList<InstalledMod> mods, TimeSpan elapsed, string? gameVersion = null)
     {
