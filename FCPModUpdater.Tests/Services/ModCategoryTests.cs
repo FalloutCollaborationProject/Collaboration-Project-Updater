@@ -240,7 +240,7 @@ public class DiscoveryCategoryTests : IDisposable
         _git.GetCurrentBranchAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns("main");
         _git.FetchAsync(Arg.Any<string>(), Arg.Any<IProgress<string>>(), Arg.Any<CancellationToken>())
             .Returns(new GitOperationResult(true, 0, null));
-        _git.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((Behind: 1, Ahead: 0));
+        _git.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new CommitDifferenceResult(1, 0));
 
         IReadOnlyList<InstalledMod> mods = await new ModDiscoveryService(_git, _gitHub).DiscoverModsAsync(_dir, ct: ct);
 

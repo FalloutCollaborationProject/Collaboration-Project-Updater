@@ -21,8 +21,10 @@ public static class GitModUpdater
         GitOperationResult pullResult = await gitService.PullAsync(mod.Path, ct: ct);
         progress?.Report(100);
 
-        (int behind, _) = await gitService.GetCommitDifferenceAsync(mod.Path, ct);
-        if (behind == 0)
+        CommitDifferenceResult comparison = await gitService.GetCommitDifferenceAsync(mod.Path, ct);
+        if (comparison.Error is { } error)
+            return (false, $"Cannot verify {mod.Name}: {error}");
+        if (comparison.Behind == 0)
         {
             return (Success: true, Error: null);
         }
@@ -30,7 +32,7 @@ public static class GitModUpdater
         if (pullResult.Success)
         {
             return (Success: false,
-                Error: $"Pull completed for {mod.Name}, but it is still {behind} commit(s) behind");
+                Error: $"Pull completed for {mod.Name}, but it is still {comparison.Behind} commit(s) behind");
         }
 
         return (Success: false, Error: $"Pull failed for {mod.Name}: {FormatGitFailure(pullResult)}");
@@ -43,8 +45,10 @@ public static class GitModUpdater
         GitOperationResult result,
         CancellationToken ct)
     {
-        (int behind, _) = await gitService.GetCommitDifferenceAsync(mod.Path, ct);
-        if (behind == 0)
+        CommitDifferenceResult comparison = await gitService.GetCommitDifferenceAsync(mod.Path, ct);
+        if (comparison.Error is { } error)
+            return (false, $"Cannot verify {mod.Name}: {error}");
+        if (comparison.Behind == 0)
         {
             return (Success: true, Error: null);
         }

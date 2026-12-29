@@ -176,7 +176,7 @@ public class DiscoverModsAsyncTests : IDisposable
         _gitService.FetchAsync(Arg.Any<string>(), Arg.Any<IProgress<string>>(), Arg.Any<CancellationToken>())
             .Returns(new GitOperationResult(true, 0, null));
         _gitService.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns((Behind: 0, Ahead: 0));
+            .Returns(new CommitDifferenceResult(0, 0));
 
         IReadOnlyList<InstalledMod> result = await _service.DiscoverModsAsync(_tempDir, ct: token);
 
@@ -202,7 +202,7 @@ public class DiscoverModsAsyncTests : IDisposable
         _gitService.FetchAsync(Arg.Any<string>(), Arg.Any<IProgress<string>>(), Arg.Any<CancellationToken>())
             .Returns(new GitOperationResult(false, 128, "fatal: Could not resolve host: github.com"));
         _gitService.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns((Behind: 0, Ahead: 0));
+            .Returns(new CommitDifferenceResult(0, 0));
 
         IReadOnlyList<InstalledMod> result = await _service.DiscoverModsAsync(_tempDir, ct: token);
 
@@ -251,7 +251,7 @@ public class DiscoverModsAsyncTests : IDisposable
         _gitService.FetchAsync(Arg.Any<string>(), Arg.Any<IProgress<string>>(), Arg.Any<CancellationToken>())
             .Returns(new GitOperationResult(true, 0, null));
         _gitService.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns((Behind: 0, Ahead: 0));
+            .Returns(new CommitDifferenceResult(0, 0));
 
         IReadOnlyList<InstalledMod> result = await _service.DiscoverModsAsync(_tempDir, ct: token);
         Assert.Single(result);
@@ -341,7 +341,7 @@ public class DiscoverModsAsyncTests : IDisposable
         _gitService.FetchAsync(Arg.Any<string>(), Arg.Any<IProgress<string>>(), Arg.Any<CancellationToken>())
             .Returns(new GitOperationResult(true, 0, null));
         _gitService.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns((Behind: 3, Ahead: 0));
+            .Returns(new CommitDifferenceResult(3, 0));
 
         IReadOnlyList<InstalledMod> result = await _service.DiscoverModsAsync(_tempDir, ct: token);
 

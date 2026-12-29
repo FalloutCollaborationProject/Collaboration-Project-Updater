@@ -321,8 +321,8 @@ public sealed class ViewModelTests : IDisposable
         _f.Git.PullAsync(good.Path, Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(ok);
         _f.Git.PullAsync(bad.Path, Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
             .Returns(new GitOperationResult(false, 1, "error: local changes would be overwritten"));
-        _f.Git.GetCommitDifferenceAsync(good.Path, Arg.Any<CancellationToken>()).Returns((0, 0));
-        _f.Git.GetCommitDifferenceAsync(bad.Path, Arg.Any<CancellationToken>()).Returns((1, 0));
+        _f.Git.GetCommitDifferenceAsync(good.Path, Arg.Any<CancellationToken>()).Returns(new CommitDifferenceResult(0, 0));
+        _f.Git.GetCommitDifferenceAsync(bad.Path, Arg.Any<CancellationToken>()).Returns(new CommitDifferenceResult(1, 0));
         _f.Git.GetCurrentCommitAsync(good.Path, Arg.Any<CancellationToken>())
             .Returns(new GitCommitInfo("bbbbbbb2222", "bbbbbbb", "new", "kaz", DateTimeOffset.UtcNow));
 
@@ -360,7 +360,7 @@ public sealed class ViewModelTests : IDisposable
             .Returns(gate.Task);
         _f.Git.PullAsync(Arg.Any<string>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
             .Returns(new GitOperationResult(true, 0, null));
-        _f.Git.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((0, 0));
+        _f.Git.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new CommitDifferenceResult(0, 0));
 
         _f.Shell.ShowUpdateDialog([first, second]);
         var dialog = (OperationDialogViewModel)_f.Shell.Dialog!;
@@ -399,7 +399,7 @@ public sealed class ViewModelTests : IDisposable
                 return ok;
             });
         _f.Git.PullAsync(Arg.Any<string>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(ok);
-        _f.Git.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((0, 0));
+        _f.Git.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new CommitDifferenceResult(0, 0));
 
         _f.Shell.ShowUpdateDialog(mods);
         var dialog = (OperationDialogViewModel)_f.Shell.Dialog!;

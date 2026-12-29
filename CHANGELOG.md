@@ -8,6 +8,7 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ### Fixed
 - Keep the original mod if cloning or selecting its game branch fails during conversion.
+- Report failed Git comparisons instead of treating them as successful updates.
 
 ## [1.3.1] - 2026-12-23
 

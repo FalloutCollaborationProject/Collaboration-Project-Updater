@@ -159,9 +159,12 @@ public class ModDiscoveryService : IModDiscoveryService
             GitOperationResult fetchResult = fetchTask.Result;
 
             // Phase 2: Get commit difference (needs fetch to complete first)
-            (int behind, int ahead) = await _gitService.GetCommitDifferenceAsync(path, ct);
+            CommitDifferenceResult comparison = await _gitService.GetCommitDifferenceAsync(path, ct);
 
-            ModStatus status = DetermineStatus(behind, ahead, hasLocalChanges, branch);
+            var (behind, ahead) = comparison;
+            ModStatus status = branch != null && comparison.Error != null
+                ? ModStatus.Error
+                : DetermineStatus(behind, ahead, hasLocalChanges, branch);
 
             var (versionBranch, mismatch) = gameVersion is null
                 ? (null, VersionMismatch.None)
