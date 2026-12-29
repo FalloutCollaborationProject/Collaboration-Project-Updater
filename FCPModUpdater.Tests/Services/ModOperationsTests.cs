@@ -53,7 +53,11 @@ public sealed class ModOperationsTests : IDisposable
         if (outcome == "cancel")
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task);
         else
-            Assert.Equal(installed, (await task).Success);
+        {
+            ModOperationResult result = await task;
+            Assert.Equal(installed, result.Success);
+            Assert.Equal(installed ? ModChangeKind.Modified : ModChangeKind.None, result.Change);
+        }
         Assert.Equal(!installed, File.Exists(Path.Combine(path, "original")));
         Assert.Single(root.GetDirectories());
     }
@@ -74,8 +78,9 @@ public sealed class ModOperationsTests : IDisposable
         Assert.Equal(install, result.Success);
         Assert.Equal(!install, File.Exists(Path.Combine(path, "original")));
         string retained = Assert.Single(root.GetDirectories(install ? "mod.backup-*" : "mod.clone-*")).FullName;
-        Assert.Contains(retained, result.Error);
-        Assert.Contains("locked", result.Error);
+        Assert.True(result.RequiresFullScan);
+        Assert.Contains(retained, result.Warning);
+        Assert.Contains("locked", result.Warning);
         if (!install)
             Assert.Contains("checkout failed", result.Error);
     }

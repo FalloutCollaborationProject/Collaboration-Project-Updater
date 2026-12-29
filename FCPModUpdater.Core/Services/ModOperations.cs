@@ -19,7 +19,7 @@ public enum VersionAction
 /// </summary>
 public static class ModOperations
 {
-    public static async Task<(bool Success, string? Error)> InstallAsync(
+    public static async Task<ModOperationResult> InstallAsync(
         IGitService gitService,
         RemoteRepo repo,
         string modsDirectory,
@@ -29,7 +29,13 @@ public static class ModOperations
     {
         var targetPath = Path.Combine(modsDirectory, repo.Name);
         var result = await gitService.CloneAsync(repo.CloneUrl, targetPath, percentProgress: progress, ct: ct);
-        return result.Success ? await UseVersionBranchAsync(gitService, repo.Name, repo.CategoryId, targetPath, gameVersion, ct) : result;
+        if (!result.Success)
+            return ModOperationResult.Failed(targetPath, result.Error);
+
+        var checkout = await UseVersionBranchAsync(gitService, repo.Name, repo.CategoryId, targetPath, gameVersion, ct);
+        return checkout.Success
+            ? ModOperationResult.Done(targetPath, ModChangeKind.Added)
+            : new ModOperationResult(targetPath, ModOperationStatus.PartiallyCompleted, ModChangeKind.Added, checkout.Error);
     }
 
     /// <summary>After a clone: checks out the rimworld-X.Y branch for the game, when the repo has one.</summary>
@@ -57,20 +63,20 @@ public static class ModOperations
     }
 
     /// <summary>Puts a mod on its version branch at the branch tip.</summary>
-    public static async Task<(bool Success, string? Error)> SwitchToVersionBranchAsync(
+    public static async Task<ModOperationResult> SwitchToVersionBranchAsync(
         IGitService gitService, InstalledMod mod, CancellationToken ct = default)
     {
         if (mod.VersionBranch is not { } branch)
-            return (false, $"{mod.Name} has no branch for this game version");
+            return ModOperationResult.Failed(mod.Path, $"{mod.Name} has no branch for this game version");
         if (!await gitService.CheckoutAsync(mod.Path, branch, ct))
-            return (false, $"Checkout of {branch} failed for {mod.Name}");
+            return ModOperationResult.Failed(mod.Path, $"Checkout of {branch} failed for {mod.Name}");
         return await gitService.ResetToCommitAsync(mod.Path, $"origin/{branch}", ct)
-            ? (true, null)
-            : (false, $"Switched to {branch}, but reset to origin/{branch} failed for {mod.Name}");
+            ? ModOperationResult.Done(mod.Path)
+            : new ModOperationResult(mod.Path, ModOperationStatus.PartiallyCompleted, ModChangeKind.Modified, $"Switched to {branch}, but reset to origin/{branch} failed for {mod.Name}");
     }
 
     /// <summary>Replaces a local folder with a fresh clone of its matching repository.</summary>
-    public static async Task<(bool Success, string? Error)> ConvertToGitAsync(
+    public static async Task<ModOperationResult> ConvertToGitAsync(
         IGitService gitService,
         IGitHubApiService gitHubApiService,
         InstalledMod mod,
@@ -79,11 +85,11 @@ public static class ModOperations
         CancellationToken ct = default)
     {
         if (string.IsNullOrEmpty(mod.MatchedRepoName))
-            return (Success: false, Error: "Repository not found");
+            return ModOperationResult.Failed(mod.Path, "Repository not found", ModChangeKind.None);
 
         RemoteRepo? repo = await gitHubApiService.GetRepoByNameAsync(mod.MatchedRepoName, mod.CategoryId, ct);
         if (repo == null)
-            return (Success: false, Error: "Repository not found");
+            return ModOperationResult.Failed(mod.Path, "Repository not found", ModChangeKind.None);
 
         string path = Path.TrimEndingDirectorySeparator(mod.Path);
         return await StageConversionAsync(path, async staging =>
@@ -96,10 +102,11 @@ public static class ModOperations
         }, GitService.DeleteDirectory, ct);
     }
 
-    internal static async Task<(bool Success, string? Error)> StageConversionAsync(string path,
+    internal static async Task<ModOperationResult> StageConversionAsync(string path,
         Func<string, Task<(bool Success, string? Error)>> prepare, Action<string> delete, CancellationToken ct)
     {
         string staging = $"{path}.clone-{Guid.NewGuid():N}";
+        bool replacing = false;
         string? failure;
         try
         {
@@ -107,9 +114,11 @@ public static class ModOperations
             ct.ThrowIfCancellationRequested();
             if (result.Success)
             {
+                replacing = true;
                 string backup = ReplaceDirectory(path, staging);
                 // The checkout is live. A cleanup warning must not invite a second conversion.
-                return (true, Cleanup(backup, delete));
+                string? warning = Cleanup(backup, delete);
+                return ModOperationResult.Done(path) with { Warning = warning, RequiresFullScan = warning != null };
             }
             failure = result.Error;
         }
@@ -131,7 +140,9 @@ public static class ModOperations
         }
 
         string? cleanup = Cleanup(staging, delete);
-        return (false, cleanup is null ? failure : $"{failure ?? "Conversion failed"} {cleanup}");
+        return new ModOperationResult(path, ModOperationStatus.Failed,
+            replacing ? ModChangeKind.Unknown : ModChangeKind.None, failure, cleanup,
+            RequiresFullScan: replacing || cleanup != null);
     }
 
     private static string? Cleanup(string directory, Action<string> delete)
@@ -180,7 +191,7 @@ public static class ModOperations
     /// Moves a mod to <paramref name="commit"/>. On another branch the branch is checked out first
     /// (tracking <c>origin/&lt;branch&gt;</c>), then reset to the commit when it is not the tip.
     /// </summary>
-    public static async Task<(bool Success, string? Error)> ApplyVersionAsync(
+    public static async Task<ModOperationResult> ApplyVersionAsync(
         IGitService gitService,
         InstalledMod mod,
         VersionAction action,
@@ -192,47 +203,47 @@ public static class ModOperations
         {
             case VersionAction.FastForward:
                 return await gitService.FastForwardToAsync(mod.Path, commit, ct)
-                    ? (true, null)
-                    : (false, $"Fast-forward to {commit} failed for {mod.Name}");
+                    ? ModOperationResult.Done(mod.Path)
+                    : ModOperationResult.Failed(mod.Path, $"Fast-forward to {commit} failed for {mod.Name}");
 
             case VersionAction.Reset:
                 return await gitService.ResetToCommitAsync(mod.Path, commit, ct)
-                    ? (true, null)
-                    : (false, $"Reset to {commit} failed for {mod.Name}");
+                    ? ModOperationResult.Done(mod.Path)
+                    : ModOperationResult.Failed(mod.Path, $"Reset to {commit} failed for {mod.Name}");
 
             case VersionAction.SwitchBranch:
                 if (string.IsNullOrEmpty(branch))
-                    return (false, "No branch given");
+                    return ModOperationResult.Failed(mod.Path, "No branch given", ModChangeKind.None);
                 if (!await gitService.CheckoutAsync(mod.Path, branch, ct))
-                    return (false, $"Checkout of {branch} failed for {mod.Name}");
+                    return ModOperationResult.Failed(mod.Path, $"Checkout of {branch} failed for {mod.Name}");
                 GitCommitInfo? head = await gitService.GetCurrentCommitAsync(mod.Path, ct);
                 if (head is not null && (head.Hash.StartsWith(commit, StringComparison.OrdinalIgnoreCase)
                                          || head.ShortHash.Equals(commit, StringComparison.OrdinalIgnoreCase)))
-                    return (true, null);
+                    return ModOperationResult.Done(mod.Path);
                 return await gitService.ResetToCommitAsync(mod.Path, commit, ct)
-                    ? (true, null)
-                    : (false, $"Switched to {branch}, but reset to {commit} failed for {mod.Name}");
+                    ? ModOperationResult.Done(mod.Path)
+                    : new ModOperationResult(mod.Path, ModOperationStatus.PartiallyCompleted, ModChangeKind.Modified, $"Switched to {branch}, but reset to {commit} failed for {mod.Name}");
 
             case VersionAction.Checkout:
                 return await gitService.CheckoutAsync(mod.Path, commit, ct)
-                    ? (true, null)
-                    : (false, $"Checkout of {commit} failed for {mod.Name}");
+                    ? ModOperationResult.Done(mod.Path)
+                    : ModOperationResult.Failed(mod.Path, $"Checkout of {commit} failed for {mod.Name}");
 
             default:
-                return (false, $"Unknown action {action}");
+                return ModOperationResult.Failed(mod.Path, $"Unknown action {action}");
         }
     }
 
-    public static (bool Success, string? Error) Uninstall(InstalledMod mod)
+    public static ModOperationResult Uninstall(InstalledMod mod)
     {
         try
         {
             GitService.DeleteDirectory(mod.Path);
-            return (Success: true, Error: null);
+            return ModOperationResult.Done(mod.Path, ModChangeKind.Removed);
         }
         catch (Exception ex)
         {
-            return (Success: false, Error: ex.Message);
+            return ModOperationResult.Failed(mod.Path, ex.Message);
         }
     }
 }

@@ -4,7 +4,7 @@ namespace FCPModUpdater.Services;
 
 public static class GitModUpdater
 {
-    public static async Task<(bool Success, string? Error)> UpdateAsync(
+    public static async Task<ModOperationResult> UpdateAsync(
         IGitService gitService,
         InstalledMod mod,
         IProgress<double>? progress = null,
@@ -14,7 +14,8 @@ public static class GitModUpdater
         GitOperationResult fetchResult = await gitService.FetchAsync(mod.Path, ct: ct);
         if (!fetchResult.Success)
         {
-            return await VerifyOrFailAsync(gitService, mod, "Fetch", fetchResult, ct);
+            var result = await VerifyOrFailAsync(gitService, mod, "Fetch", fetchResult, ct);
+            return result with { FetchError = fetchResult };
         }
 
         progress?.Report(50);
@@ -23,22 +24,21 @@ public static class GitModUpdater
 
         CommitDifferenceResult comparison = await gitService.GetCommitDifferenceAsync(mod.Path, ct);
         if (comparison.Error is { } error)
-            return (false, $"Cannot verify {mod.Name}: {error}");
+            return ModOperationResult.Failed(mod.Path, $"Cannot verify {mod.Name}: {error}");
         if (comparison.Behind == 0)
         {
-            return (Success: true, Error: null);
+            return ModOperationResult.Done(mod.Path);
         }
 
         if (pullResult.Success)
         {
-            return (Success: false,
-                Error: $"Pull completed for {mod.Name}, but it is still {comparison.Behind} commit(s) behind");
+            return ModOperationResult.Failed(mod.Path, $"Pull completed for {mod.Name}, but it is still {comparison.Behind} commit(s) behind");
         }
 
-        return (Success: false, Error: $"Pull failed for {mod.Name}: {FormatGitFailure(pullResult)}");
+        return ModOperationResult.Failed(mod.Path, $"Pull failed for {mod.Name}: {FormatGitFailure(pullResult)}");
     }
 
-    private static async Task<(bool Success, string? Error)> VerifyOrFailAsync(
+    private static async Task<ModOperationResult> VerifyOrFailAsync(
         IGitService gitService,
         InstalledMod mod,
         string operation,
@@ -47,13 +47,13 @@ public static class GitModUpdater
     {
         CommitDifferenceResult comparison = await gitService.GetCommitDifferenceAsync(mod.Path, ct);
         if (comparison.Error is { } error)
-            return (false, $"Cannot verify {mod.Name}: {error}");
+            return ModOperationResult.Failed(mod.Path, $"Cannot verify {mod.Name}: {error}");
         if (comparison.Behind == 0)
         {
-            return (Success: true, Error: null);
+            return ModOperationResult.Done(mod.Path);
         }
 
-        return (Success: false, Error: $"{operation} failed for {mod.Name}: {FormatGitFailure(result)}");
+        return ModOperationResult.Failed(mod.Path, $"{operation} failed for {mod.Name}: {FormatGitFailure(result)}");
     }
 
     private static string FormatGitFailure(GitOperationResult result)

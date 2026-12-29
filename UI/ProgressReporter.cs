@@ -49,7 +49,7 @@ public static class ProgressReporter
         string description,
         IReadOnlyList<T> items,
         Func<T, string> nameSelector,
-        Func<T, IProgress<double>, Task<(bool Success, string? Error)>> action,
+        Func<T, IProgress<double>, Task<Services.ModOperationResult>> action,
         int maxParallelism = 1)
     {
         IReadOnlyList<BatchResult> results = [];
