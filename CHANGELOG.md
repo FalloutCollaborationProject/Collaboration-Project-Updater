@@ -6,6 +6,8 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ## [Unreleased]
 
+## [1.4.0-alpha.2] - 2026-12-30
+
 ### Changed
 - After mod operations, the desktop app and interactive CLI inspect affected folders locally without fetching again. Manual refresh still checks every mod.
 
