@@ -142,6 +142,7 @@ public partial class VersionsViewModel : ObservableObject
     }
 
     private bool _isActive;
+    private GitOperationResult? branchFetch;
 
     public bool HasMod => SelectedMod is not null;
     public bool HasResult => !string.IsNullOrEmpty(ResultMessage);
@@ -192,7 +193,7 @@ public partial class VersionsViewModel : ObservableObject
             DirtyAcknowledged = false;
         }
 
-        _ = LoadAsync();
+        _ = LoadAsync(fetch: oldValue?.Path != newValue?.Path);
     }
 
     partial void OnTabChanged(VersionTab value)
@@ -203,12 +204,13 @@ public partial class VersionsViewModel : ObservableObject
         _ = LoadAsync();
     }
 
-    public async Task LoadAsync()
+    public async Task LoadAsync(bool fetch = true)
     {
         _loadCts?.Cancel();
         _loadCts = new CancellationTokenSource();
         CancellationToken ct = _loadCts.Token;
 
+        branchFetch = null;
         Branches.Clear();
         Commits.Clear();
         SelectedBranch = null;
@@ -223,7 +225,12 @@ public partial class VersionsViewModel : ObservableObject
         {
             if (Tab == VersionTab.Branches)
             {
-                await _git.FetchAsync(mod.Path, ct: ct);
+                if (fetch)
+                {
+                    GitOperationResult result = await _git.FetchAsync(mod.Path, ct: ct);
+                    ct.ThrowIfCancellationRequested();
+                    branchFetch = result;
+                }
                 IReadOnlyList<GitBranchInfo> branches = await _git.GetRemoteBranchInfoAsync(mod.Path, ct);
                 if (ct.IsCancellationRequested) return;
 
@@ -279,7 +286,7 @@ public partial class VersionsViewModel : ObservableObject
         IsBusy = true;
         ResultMessage = null;
 
-        bool success;
+        ModOperationResult operation;
         string ok, failed;
 
         try
@@ -289,7 +296,9 @@ public partial class VersionsViewModel : ObservableObject
                 case VersionTab.Branches:
                 {
                     var branch = SelectedBranch!.Name;
-                    (success, _) = await ModOperations.ApplyVersionAsync(_git, mod.Mod, VersionAction.Checkout, branch);
+                    GitOperationResult? fetch = branchFetch;
+                    operation = await _shell.Operations.ApplyVersionAsync(mod.Mod, VersionAction.Checkout, branch);
+                    operation = operation with { FetchResult = fetch };
                     ok = $"Switched to branch '{branch}'.";
                     failed = $"Failed to switch to branch '{branch}'. See Git output for details.";
                     break;
@@ -298,7 +307,7 @@ public partial class VersionsViewModel : ObservableObject
                 {
                     HistoryCommitViewModel commit = SelectedCommit!;
                     var current = mod.Mod.Branch ?? "HEAD";
-                    (success, _) = await ModOperations.ApplyVersionAsync(_git, mod.Mod, VersionAction.Reset, commit.Commit.Hash);
+                    operation = await _shell.Operations.ApplyVersionAsync(mod.Mod, VersionAction.Reset, commit.Commit.Hash);
                     ok = $"Reset branch '{current}' to commit {commit.Hash}.";
                     failed = $"Failed to reset to commit {commit.Hash}. See Git output for details.";
                     break;
@@ -307,7 +316,7 @@ public partial class VersionsViewModel : ObservableObject
                 {
                     var hash = ManualHash.Trim();
                     var label = hash.Length > 7 ? hash[..7] : hash;
-                    (success, _) = await ModOperations.ApplyVersionAsync(_git, mod.Mod, VersionAction.Checkout, hash);
+                    operation = await _shell.Operations.ApplyVersionAsync(mod.Mod, VersionAction.Checkout, hash);
                     ok = $"Checked out commit {label}. You are now in detached HEAD state.";
                     failed = $"Failed to check out commit {label}. See Git output for details.";
                     break;
@@ -316,18 +325,17 @@ public partial class VersionsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            success = false;
+            operation = ModOperationResult.Failed(mod.Path, ex.Message);
             ok = "";
             failed = ex.Message;
         }
 
         IsBusy = false;
 
+        bool success = operation.Success;
         if (success)
-        {
             ManualHash = "";
-            await _shell.RescanAsync();
-        }
+        await _shell.RefreshModsAsync([operation]);
 
         ResultIsError = !success;
         ResultMessage = success ? ok : failed;

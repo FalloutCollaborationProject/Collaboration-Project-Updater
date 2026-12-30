@@ -6,6 +6,17 @@ Write each change once, under `[Unreleased]`. When tagging, rename `[Unreleased]
 
 ## [Unreleased]
 
+## [1.4.0-beta.1] - 2026-12-31
+
+### Changed
+- After mod operations, the desktop app and interactive CLI inspect affected folders locally without fetching again. Manual refresh still checks every mod.
+
+### Fixed
+- Keep the original mod if cloning, listing branches or selecting the game branch fails. Report leftover conversion folders separately.
+- Show Git comparison errors in the desktop app and return a failing exit code from the update command when verification fails.
+- Preserve complete repository lists when GitHub pagination fails.
+- Keep scan results tied to the selected Mods folder when switching folders during a refresh.
+
 ## [1.3.1] - 2026-12-23
 
 ### Added

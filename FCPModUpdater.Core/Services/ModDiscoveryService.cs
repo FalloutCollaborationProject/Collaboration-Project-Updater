@@ -19,28 +19,81 @@ public class ModDiscoveryService : IModDiscoveryService
         _settings = settings;
     }
 
-    public async Task<IReadOnlyList<InstalledMod>> DiscoverModsAsync(
+    public async Task<ModScanResult> DiscoverModsAsync(
         string modsDirectory,
         IProgress<string>? progress = null,
+        bool refresh = false,
         CancellationToken ct = default)
     {
         if (!Directory.Exists(modsDirectory))
         {
-            return [];
+            return new ModScanResult(modsDirectory, null, GameVersionSource.None, [],
+                new RepositoryCatalog([], CatalogState.Unavailable), DateTimeOffset.UtcNow);
         }
 
-        var orgRepos = await _gitHubApiService.GetOrganizationReposAsync(ct);
+        RepositoryCatalog catalog = await _gitHubApiService.GetCatalogAsync(refresh, ct);
+        var (gameVersion, source) = GameVersionService.Resolve(modsDirectory, _settings?.Current);
+        var snapshot = new ModScanResult(modsDirectory, gameVersion, source, [], catalog, default)
+        {
+            Categories = GetCategories().ToArray()
+        };
+        var mods = await InspectAsync(snapshot, Directory.GetDirectories(modsDirectory), [], null, progress, ct);
+        return snapshot with { Mods = mods, CompletedAt = DateTimeOffset.UtcNow };
+    }
+
+    private IReadOnlyList<ModCategory> GetCategories()
+    {
         IReadOnlyList<ModCategory> categories = _gitHubApiService.Categories ?? [];
-        if (categories.Count == 0)
-            categories = ModCategories.Effective(_settings?.Current);
+        return categories.Count == 0 ? ModCategories.Effective(_settings?.Current) : categories;
+    }
+
+    public async Task<ModScanResult> RefreshModsAsync(ModScanResult current,
+        IReadOnlyList<ModOperationResult> operations, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        var (version, source) = GameVersionService.Resolve(current.Directory, _settings?.Current);
+        if (!Directory.Exists(current.Directory) || version != current.GameVersion || source != current.VersionSource ||
+            !current.Categories.SequenceEqual(GetCategories()) || operations.Any(op => op.RequiresFullScan))
+            return await DiscoverModsAsync(current.Directory, ct: ct);
+
+        StringComparer comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(current.Directory));
+        var changed = new Dictionary<string, ModOperationResult>(comparer);
+        foreach (ModOperationResult operation in operations)
+        {
+            if (operation.Change == ModChangeKind.None)
+                continue;
+
+            string path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(operation.Path));
+            if (!comparer.Equals(Path.GetDirectoryName(path), root))
+                return await DiscoverModsAsync(current.Directory, ct: ct);
+            changed[path] = operation;
+        }
+
+        if (changed.Count == 0)
+            return current;
+
+        var unchanged = current.Mods.Where(mod => !changed.ContainsKey(Path.GetFullPath(mod.Path)));
+        var directories = changed.Keys.Where(Directory.Exists).ToArray();
+        var mods = await InspectAsync(current, directories, unchanged, changed, null, ct);
+        // CompletedAt represents the last full scan, including remote checks for every mod.
+        return current with { Mods = mods };
+    }
+
+    private async Task<IReadOnlyList<InstalledMod>> InspectAsync(ModScanResult snapshot,
+        string[] directories, IEnumerable<InstalledMod> unchanged,
+        IReadOnlyDictionary<string, ModOperationResult>? changes, IProgress<string>? progress, CancellationToken ct)
+    {
+        IReadOnlyList<RemoteRepo> orgRepos = snapshot.Catalog.Repositories;
+        IReadOnlyList<ModCategory> categories = snapshot.Categories;
         var orgRepoNames = orgRepos.Select(r => r.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var reposByName = orgRepos
             .GroupBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-        GameVersion? gameVersion = GameVersionService.Resolve(modsDirectory, _settings?.Current).Version;
-        var directories = Directory.GetDirectories(modsDirectory);
-        var mods = new ConcurrentBag<InstalledMod>();
+        var mods = new ConcurrentBag<InstalledMod>(unchanged);
+        var priorErrors = snapshot.Mods.Where(m => m.FetchError != null)
+            .ToDictionary(m => Path.GetFullPath(m.Path), m => m.FetchError);
 
         await Parallel.ForEachAsync(directories,
             new ParallelOptions { MaxDegreeOfParallelism = 12, CancellationToken = ct },
@@ -49,20 +102,34 @@ public class ModDiscoveryService : IModDiscoveryService
                 var folderName = Path.GetFileName(dir);
                 progress?.Report($"Scanning: {folderName}");
 
-                InstalledMod? mod = await AnalyzeModDirectoryAsync(dir, folderName, orgRepoNames, categories, gameVersion, token);
+                ModOperationResult? change = changes?[dir];
+                InstalledMod? mod = await AnalyzeModDirectoryAsync(dir, folderName, orgRepoNames, categories,
+                    snapshot.GameVersion, fetch: change is null, token);
                 if (mod != null)
                 {
                     var urlCategory = ModCategories.FindByRemoteUrl(categories, mod.RemoteUrl)?.Id;
                     RemoteRepo? repo = FindRepo(mod, orgRepos, urlCategory, orgRepoNames, reposByName);
+                    GitOperationResult? fetchError = mod.FetchError;
+                    if (change != null && mod.Source == ModSource.Git)
+                    {
+                        // A checkout can change HEAD but cannot clear an earlier network failure.
+                        fetchError = change.FetchResult switch
+                        {
+                            { Success: false } failure => failure,
+                            null when change.Change != ModChangeKind.Added => priorErrors.GetValueOrDefault(dir),
+                            _ => null
+                        };
+                    }
                     mods.Add(mod with
                     {
+                        FetchError = fetchError,
                         Topics = repo?.Topics ?? mod.Topics,
                         CategoryId = urlCategory ?? repo?.CategoryId ?? mod.CategoryId,
                     });
                 }
             });
 
-        return mods.OrderBy(m => m.Name).ToList();
+        return mods.OrderBy(m => m.Name).ToArray();
     }
 
     private async Task<InstalledMod?> AnalyzeModDirectoryAsync(
@@ -71,6 +138,7 @@ public class ModDiscoveryService : IModDiscoveryService
         HashSet<string> orgRepoNames,
         IReadOnlyList<ModCategory> categories,
         GameVersion? gameVersion,
+        bool fetch,
         CancellationToken ct)
     {
         var isGitRepo = await _gitService.IsGitRepositoryAsync(path, ct);
@@ -129,7 +197,7 @@ public class ModDiscoveryService : IModDiscoveryService
         }
 
         // It's a known mod - gather full status
-        return await BuildInstalledModAsync(path, folderName, remoteUrl, urlCategory?.Id, gameVersion, ct);
+        return await BuildInstalledModAsync(path, folderName, remoteUrl, urlCategory?.Id, gameVersion, fetch, ct);
     }
 
     private async Task<InstalledMod> BuildInstalledModAsync(
@@ -138,6 +206,7 @@ public class ModDiscoveryService : IModDiscoveryService
         string remoteUrl,
         string? categoryId,
         GameVersion? gameVersion,
+        bool fetch,
         CancellationToken ct)
     {
         try
@@ -149,19 +218,22 @@ public class ModDiscoveryService : IModDiscoveryService
             var branchTask = _gitService.GetCurrentBranchAsync(path, ct);
             var commitTask = _gitService.GetCurrentCommitAsync(path, ct);
             var changesTask = _gitService.HasLocalChangesAsync(path, ct);
-            var fetchTask = _gitService.FetchAsync(path, ct: ct);
+            var fetchTask = fetch ? _gitService.FetchAsync(path, ct: ct) : null;
 
-            await Task.WhenAll(branchTask, commitTask, changesTask, fetchTask);
+            await Task.WhenAll(branchTask, commitTask, changesTask, (Task?)fetchTask ?? Task.CompletedTask);
 
             string? branch = branchTask.Result;
             GitCommitInfo? currentCommit = commitTask.Result;
             bool hasLocalChanges = changesTask.Result;
-            GitOperationResult fetchResult = fetchTask.Result;
+            GitOperationResult? fetchResult = fetchTask?.Result;
 
-            // Phase 2: Get commit difference (needs fetch to complete first)
-            (int behind, int ahead) = await _gitService.GetCommitDifferenceAsync(path, ct);
+            // Automatic refresh compares against the existing remote-tracking refs.
+            CommitDifferenceResult comparison = await _gitService.GetCommitDifferenceAsync(path, ct);
 
-            ModStatus status = DetermineStatus(behind, ahead, hasLocalChanges, branch);
+            var (behind, ahead) = comparison;
+            ModStatus status = branch != null && comparison.Error != null
+                ? ModStatus.Error
+                : DetermineStatus(behind, ahead, hasLocalChanges, branch);
 
             var (versionBranch, mismatch) = gameVersion is null
                 ? (null, VersionMismatch.None)
@@ -181,10 +253,11 @@ public class ModDiscoveryService : IModDiscoveryService
                 HasLocalChanges = hasLocalChanges,
                 VersionBranch = versionBranch,
                 VersionMismatch = mismatch,
+                ErrorMessage = status == ModStatus.Error ? comparison.Error : null,
                 FetchError = fetchResult is { Success: false } ? fetchResult : null
             };
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return new InstalledMod
             {

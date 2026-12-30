@@ -108,7 +108,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     private readonly IGitService _git;
     private readonly IGitHubApiService _gitHub;
-    private readonly IModDiscoveryService _discovery;
+    private readonly ModScanCoordinator scans;
     private readonly PathDiscoveryService _paths;
     private readonly GitOutputLog _log;
     private readonly StartupOptions _options;
@@ -118,7 +118,10 @@ public partial class MainWindowViewModel : ObservableObject
     private readonly GitHubTokenProvider _tokens;
     private readonly Func<Task<(string? Version, string? ExecutablePath)>> _gitInfo;
 
+    internal IModOperationService Operations { get; }
+
     public MainWindowViewModel(
+        IModOperationService operations,
         IGitService git,
         IGitHubApiService gitHub,
         IModDiscoveryService discovery,
@@ -140,9 +143,10 @@ public partial class MainWindowViewModel : ObservableObject
         _settings = settings ?? SettingsStore.InMemory();
         _tokens = tokens ?? new GitHubTokenProvider(_settings, environment: () => null);
         _gitInfo = gitInfo ?? GitService.GetGitInfoAsync;
+        Operations = operations;
         _git = git;
         _gitHub = gitHub;
-        _discovery = discovery;
+        scans = new ModScanCoordinator(discovery);
         _paths = paths;
         _log = log;
         _options = options;
@@ -428,18 +432,44 @@ public partial class MainWindowViewModel : ObservableObject
         }
 
         ModsDirectory = full;
-        LastScanned = null;
-        Settings.RefreshFolder();
+        ClearScan();
+        NotifyModsChanged();
         await RescanAsync();
+    }
+
+    private ModScanResult? snapshot;
+
+    private void ClearScan()
+    {
+        snapshot = null;
+        Mods = [];
+        OrgRepos = [];
+        GameVersionSource = GameVersionSource.None;
+        GameVersion = null;
+        LastScanned = null;
     }
 
     private Task CheckForAppUpdateAsync() => Updates.CheckAsync();
 
-    public async Task RescanAsync(bool clearCache = false)
+    public Task RescanAsync(bool clearCache = false) => ScanAsync(clearCache, null);
+
+    internal Task RefreshModsAsync(IReadOnlyList<ModOperationResult> changes)
     {
-        if (IsScanning || ModsDirectory is not { } directory)
+        if (changes.All(r => r.Change == ModChangeKind.None && !r.RequiresFullScan))
+            return Task.CompletedTask;
+
+        // Overlapping refreshes must include the targets from the superseded request.
+        return IsScanning ? RescanAsync(clearCache: true) : ScanAsync(false, changes);
+    }
+
+    private async Task ScanAsync(bool clearCache, IReadOnlyList<ModOperationResult>? changes)
+    {
+        if (ModsDirectory is not { } directory)
             return;
 
+        if (IsScanning)
+            _log.AbortScan();
+        using CancellationTokenSource request = scans.Begin();
         IsScanning = true;
         ScanError = null;
         Install.OnScanStarted();
@@ -450,33 +480,48 @@ public partial class MainWindowViewModel : ObservableObject
             if (!Directory.Exists(directory))
             {
                 ScanError = $"Folder not found: {directory}";
-                Mods = [];
+                ClearScan();
                 return;
             }
 
-            if (clearCache)
-                _gitHub.ClearCache();
-
-            RefreshGameVersion();
-            _log.BeginScan(directory);
+            var targets = snapshot == null || changes == null || changes.Any(r => r.RequiresFullScan)
+                ? null
+                : changes.Where(r => r.Change != ModChangeKind.None).Select(r => r.Path).ToHashSet();
+            _log.BeginScan(directory, targets);
             var watch = Stopwatch.StartNew();
 
-            // Discovery walks the folder synchronously before its first await; keep that off the UI thread.
-            Mods = await Task.Run(() => _discovery.DiscoverModsAsync(directory));
-            OrgRepos = await _gitHub.GetOrganizationReposAsync();
-
+            ModScanResult scan = await scans.ScanAsync(directory, clearCache, snapshot, changes, request.Token);
+            request.Token.ThrowIfCancellationRequested();
             await _log.FlushAsync();
-            _log.EndScan(Mods, watch.Elapsed, GameVersion?.Short);
-            LastScanned = DateTimeOffset.UtcNow;
+            request.Token.ThrowIfCancellationRequested();
+            snapshot = scan;
+            Mods = scan.Mods;
+            OrgRepos = scan.Catalog.Repositories;
+            GameVersionSource = scan.VersionSource;
+            GameVersion = scan.GameVersion;
+            LastScanned = scan.CompletedAt;
+            if (scan.Catalog.State != CatalogState.Complete)
+                ScanError = $"Repository catalog is {scan.Catalog.State}";
+            var inspected = targets == null ? Mods : Mods.Where(m => targets.Contains(m.Path)).ToArray();
+            _log.EndScan(inspected, watch.Elapsed, GameVersion?.Short);
         }
         catch (Exception ex)
         {
-            ScanError = ex.Message;
+            // A superseded request may fail even if its dependencies ignore cancellation.
+            if (!request.IsCancellationRequested)
+            {
+                snapshot = null;
+                ScanError = ex.Message;
+                _log.AbortScan();
+            }
         }
         finally
         {
-            IsScanning = false;
-            NotifyModsChanged();
+            if (scans.Finish(request))
+            {
+                IsScanning = false;
+                NotifyModsChanged();
+            }
         }
     }
 
@@ -585,7 +630,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (mods.Count == 0)
             return;
 
-        var dialog = new OperationDialogViewModel(this, _git, _gitHub, _log, OperationKind.Update,
+        var dialog = new OperationDialogViewModel(this, _git, _log, OperationKind.Update,
             mods.Select(m => new OperationItemViewModel(m.Name, m.Path) { Mod = m }));
         Dialog = dialog;
         _ = dialog.LoadReviewAsync();
@@ -596,7 +641,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (repos.Count == 0 || ModsDirectory is null)
             return;
 
-        var dialog = new OperationDialogViewModel(this, _git, _gitHub, _log, OperationKind.Install,
+        var dialog = new OperationDialogViewModel(this, _git, _log, OperationKind.Install,
             repos.Select(r => new OperationItemViewModel(r.Name, Path.Combine(ModsDirectory, r.Name)) { Repo = r }));
         Dialog = dialog;
         _ = dialog.StartAsync();
@@ -607,7 +652,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (mods.Count == 0)
             return;
 
-        var dialog = new OperationDialogViewModel(this, _git, _gitHub, _log, OperationKind.Convert,
+        var dialog = new OperationDialogViewModel(this, _git, _log, OperationKind.Convert,
             mods.Select(m => new OperationItemViewModel(m.Name, m.Path) { Mod = m }));
         Dialog = dialog;
         _ = dialog.StartAsync();
@@ -619,7 +664,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (mods.Count == 0)
             return;
 
-        var dialog = new OperationDialogViewModel(this, _git, _gitHub, _log, OperationKind.SwitchBranch,
+        var dialog = new OperationDialogViewModel(this, _git, _log, OperationKind.SwitchBranch,
             mods.Select(m => new OperationItemViewModel(m.Name, m.Path) { Mod = m }));
         Dialog = dialog;
         _ = dialog.StartAsync();
@@ -631,10 +676,10 @@ public partial class MainWindowViewModel : ObservableObject
             Dialog = new UninstallDialogViewModel(this, mods);
     }
 
-    public void CloseDialog(bool rescan)
+    public void CloseDialog(IReadOnlyList<ModOperationResult>? changes = null)
     {
         Dialog = null;
-        if (rescan)
-            _ = RescanAsync();
+        if (changes != null)
+            _ = RefreshModsAsync(changes);
     }
 }

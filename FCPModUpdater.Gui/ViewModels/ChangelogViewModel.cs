@@ -97,7 +97,7 @@ public partial class UpdateConfirmation(MainWindowViewModel shell, bool installe
     public string Label => installer ? "Get installer" : "Update now";
 
     [RelayCommand]
-    private void Cancel() => shell.CloseDialog(false);
+    private void Cancel() => shell.CloseDialog();
 
     [RelayCommand]
     private async Task ConfirmAsync()

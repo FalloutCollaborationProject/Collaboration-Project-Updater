@@ -7,6 +7,7 @@ namespace FCPModUpdater.UI;
 
 public class InteractiveMenu
 {
+    private readonly IModOperationService operations;
     private readonly IGitService _gitService;
     private readonly IGitHubApiService _gitHubApiService;
     private readonly IModDiscoveryService _modDiscoveryService;
@@ -19,6 +20,7 @@ public class InteractiveMenu
     private bool _updateNotificationShown;
 
     public InteractiveMenu(
+        IModOperationService operations,
         IGitService gitService,
         IGitHubApiService gitHubApiService,
         IModDiscoveryService modDiscoveryService,
@@ -27,6 +29,7 @@ public class InteractiveMenu
         SettingsMenu? settingsMenu = null,
         SettingsStore? settingsStore = null)
     {
+        this.operations = operations;
         _settingsStore = settingsStore;
         _settingsMenu = settingsMenu;
         _gitService = gitService;
@@ -36,7 +39,8 @@ public class InteractiveMenu
         _updateCheckTask = updateCheckTask;
     }
 
-    private GameVersion? GameVersion => GameVersionService.Resolve(_modsDirectory, _settingsStore?.Current).Version;
+    private GameVersion? GameVersion { get; set; }
+    private RepositoryCatalog catalog = new([]);
 
     public async Task RunAsync(CancellationToken ct = default)
     {
@@ -46,6 +50,8 @@ public class InteractiveMenu
         while (!ct.IsCancellationRequested)
         {
             AnsiConsole.Clear();
+            if (catalog.State != CatalogState.Complete)
+                AnsiConsole.MarkupLine($"[yellow]Repository catalog is {catalog.State}[/]");
             ModTableRenderer.RenderModTable(_mods, _gitHubApiService.RemainingRateLimit,
                 _gitHubApiService.RateLimitReset, GameVersion, _gitHubApiService.Categories);
 
@@ -113,8 +119,9 @@ public class InteractiveMenu
                 if (shouldExit)
                     break;
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException ex)
             {
+                AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(ex.Message)}[/]");
                 break;
             }
             catch (Exception ex)
@@ -184,11 +191,24 @@ public class InteractiveMenu
         }
     }
 
-    private async Task RefreshModsAsync(CancellationToken ct)
+    private ModScanResult? snapshot;
+
+    private async Task RefreshModsAsync(CancellationToken ct, IReadOnlyList<ModOperationResult>? results = null)
     {
-        _mods = await ProgressReporter.WithStatusAsync(
-            "Scanning mods directory...",
-            async () => await _modDiscoveryService.DiscoverModsAsync(_modsDirectory, null, ct));
+        if (results != null && results.All(r => r.Change == ModChangeKind.None && !r.RequiresFullScan))
+            return;
+
+        ModScanResult? current = snapshot;
+        snapshot = null;
+        ModScanResult scan = await ProgressReporter.WithStatusAsync(
+            results is null ? "Scanning mods directory..." : "Refreshing affected mods...",
+            () => current != null && results != null
+                ? _modDiscoveryService.RefreshModsAsync(current, results, ct)
+                : _modDiscoveryService.DiscoverModsAsync(_modsDirectory, ct: ct));
+        snapshot = scan;
+        _mods = scan.Mods;
+        GameVersion = scan.GameVersion;
+        catalog = scan.Catalog;
     }
 
     private async Task<bool> HandleUpdateAsync(CancellationToken ct)
@@ -239,28 +259,24 @@ public class InteractiveMenu
         var results = await ProgressReporter.WithBatchProgressAsync(
             "Updating mods",
             selected.ToList(),
-            mod => mod.Name,
-            async (mod, progress) => await GitModUpdater.UpdateAsync(_gitService, mod, progress, ct),
-            ResolveParallelism(selected.Count));
+            mod => mod.Path,
+            async (mod, progress) => await operations.UpdateAsync(mod, progress, ct),
+            UpdateParallelism);
 
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
 
-        await RefreshModsAsync(ct);
+        await RefreshModsAsync(ct, results);
         return false;
     }
 
     /// <summary>How many items of a batch run at once, from the saved parallelism setting.</summary>
-    private int ResolveParallelism(int itemCount) =>
-        ParallelRunner.ResolveParallelism(itemCount,
-            _settingsStore?.Current.EffectiveUpdateParallelism ?? AppSettings.DefaultUpdateParallelism);
+    private int UpdateParallelism =>
+        _settingsStore?.Current.EffectiveUpdateParallelism ?? AppSettings.DefaultUpdateParallelism;
 
     private async Task<bool> HandleInstallAsync(CancellationToken ct)
     {
-        IReadOnlyList<RemoteRepo> orgRepos = await ProgressReporter.WithStatusAsync(
-            "Fetching available mods...",
-            async () => await _gitHubApiService.GetOrganizationReposAsync(ct));
-
+        IReadOnlyList<RemoteRepo> orgRepos = catalog.Repositories;
         IReadOnlyList<ModCategory> categories = _gitHubApiService.Categories;
         ModCategory? category = null;
         if (categories.Count > 1)
@@ -312,18 +328,15 @@ public class InteractiveMenu
         var results = await ProgressReporter.WithBatchProgressAsync(
             "Installing mods",
             selectedRepos.ToList(),
-            repo => repo.Name,
+            repo => Path.Combine(_modsDirectory, repo.Name),
             async (repo, progress) =>
-                await ModOperations.InstallAsync(_gitService, repo, _modsDirectory, progress, GameVersion, ct),
-            // The same repo name in two categories would clone into one folder: keep those one at a time.
-            selectedRepos.Select(r => r.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == selectedRepos.Count
-                ? ResolveParallelism(selectedRepos.Count)
-                : 1);
+                await operations.InstallAsync(repo, _modsDirectory, progress, GameVersion, ct),
+            UpdateParallelism);
 
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
 
-        await RefreshModsAsync(ct);
+        await RefreshModsAsync(ct, results);
         return false;
     }
 
@@ -376,18 +389,12 @@ public class InteractiveMenu
             return false;
         }
 
-        var results = new List<(string Name, bool Success, string? Error)>();
-
-        foreach (InstalledMod mod in selected)
-        {
-            var (success, error) = ModOperations.Uninstall(mod);
-            results.Add((mod.Name, success, error));
-        }
+        var results = selected.Select(operations.Uninstall).ToList();
 
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
 
-        await RefreshModsAsync(ct);
+        await RefreshModsAsync(ct, results);
         return false;
     }
 
@@ -427,15 +434,15 @@ public class InteractiveMenu
         var results = await ProgressReporter.WithBatchProgressAsync(
             description: "Converting mods to Git",
             items: selected.ToList(),
-            nameSelector: mod => mod.Name,
+            target: mod => mod.Path,
             action: async (mod, progress) =>
-                await ModOperations.ConvertToGitAsync(_gitService, _gitHubApiService, mod, progress, GameVersion, ct),
-            maxParallelism: ResolveParallelism(selected.Count));
+                await operations.ConvertToGitAsync(mod, progress, GameVersion, ct),
+            maxParallelism: UpdateParallelism);
 
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
 
-        await RefreshModsAsync(ct);
+        await RefreshModsAsync(ct, results);
         return false;
     }
 
@@ -509,7 +516,6 @@ public class InteractiveMenu
                 break;
         }
 
-        await RefreshModsAsync(ct);
         return false;
     }
 
@@ -538,28 +544,32 @@ public class InteractiveMenu
         var results = await ProgressReporter.WithBatchProgressAsync(
             "Switching branches",
             selected,
-            mod => mod.Name,
-            async (mod, _) => await ModOperations.SwitchToVersionBranchAsync(_gitService, mod, ct));
+            mod => mod.Path,
+            async (mod, _) => await operations.SwitchToVersionBranchAsync(mod, ct), switchBranches: true);
 
         ModTableRenderer.RenderUpdateSummary(results);
         WaitForKey();
-        await RefreshModsAsync(ct);
+        await RefreshModsAsync(ct, results);
     }
 
     private async Task<bool> HandleSettingsAsync(CancellationToken ct)
     {
+        AppSettings? previous = _settingsStore?.Current;
         if (_settingsMenu != null)
             await _settingsMenu.RunAsync(ct);
+        if (previous != _settingsStore?.Current)
+            await RefreshModsAsync(ct);
         return false;
     }
 
     private async Task HandleBranchSwitchAsync(InstalledMod mod, CancellationToken ct)
     {
+        GitOperationResult? fetch = null;
         IReadOnlyList<string> branches = await ProgressReporter.WithStatusAsync(
             "Fetching branches...",
             async () =>
             {
-                await _gitService.FetchAsync(mod.Path, ct: ct);
+                fetch = await _gitService.FetchAsync(mod.Path, ct: ct);
                 return await _gitService.GetRemoteBranchesAsync(mod.Path, ct);
             });
 
@@ -580,15 +590,16 @@ public class InteractiveMenu
         if (branch == "Exit")
             return;
 
-        var success = await ProgressReporter.WithStatusAsync(
+        var operation = await ProgressReporter.WithStatusAsync(
             $"Switching to {branch}...",
-            async () => await _gitService.CheckoutAsync(mod.Path, branch, ct));
+            async () => await operations.ApplyVersionAsync(mod, VersionAction.Checkout, branch, ct: ct));
 
-        AnsiConsole.MarkupLine(success
+        AnsiConsole.MarkupLine(operation.Success
             ? $"[green]Switched to branch '{branch}'[/]"
             : $"[red]Failed to switch to branch '{branch}'[/]");
 
         WaitForKey();
+        await RefreshModsAsync(ct, [operation with { FetchResult = fetch }]);
     }
 
     private async Task HandleCommitCheckoutAsync(InstalledMod mod, CancellationToken ct)
@@ -613,6 +624,7 @@ public class InteractiveMenu
                     "Enter commit hash manually"
                 ), ct);
 
+        ModOperationResult operation;
         switch (method)
         {
             case "Exit":
@@ -631,11 +643,11 @@ public class InteractiveMenu
 
                 var label = manualHash.Length > 7 ? manualHash[..7] : manualHash;
 
-                var success = await ProgressReporter.WithStatusAsync(
+                operation = await ProgressReporter.WithStatusAsync(
                     $"Checking out {label}...",
-                    async () => await _gitService.CheckoutAsync(mod.Path, manualHash, ct));
+                    async () => await operations.ApplyVersionAsync(mod, VersionAction.Checkout, manualHash, ct: ct));
 
-                if (success)
+                if (operation.Success)
                 {
                     AnsiConsole.MarkupLine($"[green]Checked out commit {label}[/]");
                     AnsiConsole.MarkupLine("[yellow]Note: You are now in 'detached HEAD' state.[/]");
@@ -662,11 +674,11 @@ public class InteractiveMenu
                     return;
 
                 var currentBranch = mod.Branch ?? "HEAD";
-                var success = await ProgressReporter.WithStatusAsync(
+                operation = await ProgressReporter.WithStatusAsync(
                     $"Resetting {currentBranch} to {commit.ShortHash}...",
-                    async () => await _gitService.ResetToCommitAsync(mod.Path, commit.Hash, ct));
+                    async () => await operations.ApplyVersionAsync(mod, VersionAction.Reset, commit.Hash, ct: ct));
 
-                AnsiConsole.MarkupLine(success
+                AnsiConsole.MarkupLine(operation.Success
                     ? $"[green]Reset branch '{currentBranch}' to commit {commit.ShortHash}[/]"
                     : $"[red]Failed to reset to commit {commit.ShortHash}[/]");
                 break;
@@ -674,6 +686,7 @@ public class InteractiveMenu
         }
 
         WaitForKey();
+        await RefreshModsAsync(ct, [operation]);
     }
 
     private async Task<bool> HandleClearCacheAndRefreshAsync(CancellationToken ct)

@@ -1,3 +1,4 @@
+using FCPModUpdater.Services;
 using FCPModUpdater.Models;
 using Spectre.Console;
 
@@ -49,6 +50,8 @@ public static class ModTableRenderer
         }
 
         AnsiConsole.Write(table);
+
+        RenderVerificationErrors(mods);
 
         // Status summary
         var gitMods = mods.Where(mod => mod.Source == ModSource.Git).ToList();
@@ -146,7 +149,22 @@ public static class ModTableRenderer
         };
     }
 
-    public static void RenderUpdateSummary(IReadOnlyList<(string Name, bool Success, string? Error)> results)
+    public static bool RenderVerificationErrors(IEnumerable<InstalledMod> mods)
+    {
+        bool found = false;
+        foreach (InstalledMod mod in mods)
+        {
+            if (mod.Status != ModStatus.Error && mod.FetchError is null)
+                continue;
+
+            found = true;
+            string reason = mod.ErrorMessage ?? mod.FetchError?.Error ?? "Git status unavailable";
+            AnsiConsole.MarkupLine($"[red]Cannot verify {Markup.Escape(mod.Name)}: {Markup.Escape(reason)}[/]");
+        }
+        return found;
+    }
+
+    public static void RenderUpdateSummary(IReadOnlyList<ModOperationResult> results)
     {
         AnsiConsole.WriteLine();
 
@@ -157,13 +175,17 @@ public static class ModTableRenderer
             .AddColumn("[bold]Mod[/]")
             .AddColumn("[bold]Result[/]");
 
-        foreach (var (name, success, error) in results)
+        foreach (ModOperationResult operation in results)
         {
+            string name = Path.GetFileName(operation.Path);
+            var (success, error) = operation;
             var result = success
                 ? "[green]✓ Updated[/]"
                 : $"[red]✗ Failed: {Markup.Escape(error ?? "Unknown error")}[/]";
 
-            table.AddRow(name, result);
+            if (success && error is not null)
+                result += $" [yellow]Warning: {Markup.Escape(error)}[/]";
+            table.AddRow(Markup.Escape(name), result);
         }
 
         AnsiConsole.Write(table);

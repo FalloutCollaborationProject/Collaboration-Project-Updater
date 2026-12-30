@@ -200,11 +200,20 @@ public sealed partial class GitOutputLog(Action<Action> post) : IGitOutputSink
     private bool _scanning;
 
     /// <summary>Call on the UI thread when a scan starts.</summary>
-    public void BeginScan(string modsDirectory)
+    public void BeginScan(string modsDirectory, IReadOnlySet<string>? targets = null)
     {
         _scanning = true;
-        RemoveProblems(p => p.FromScan);
+        RemoveProblems(p => p.FromScan && (targets == null || targets.Contains(p.Target)));
         Add(new LogLine(DateTimeOffset.Now, "", "", $"── Refresh started · {modsDirectory}", LogKind.Section));
+    }
+
+    internal void AbortScan()
+    {
+        if (!_scanning)
+            return;
+
+        _scanning = false;
+        Add(new LogLine(DateTimeOffset.Now, "", "", "── Refresh interrupted", LogKind.Section));
     }
 
     /// <summary>Call on the UI thread when a scan ends; adds warnings git itself does not report.</summary>

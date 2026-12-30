@@ -139,26 +139,27 @@ public partial class GitService(IGitOutputSink? outputSink = null, GitHubTokenPr
         return branch == "HEAD" ? null : branch; // Detached HEAD
     }
 
-    public async Task<(int Behind, int Ahead)> GetCommitDifferenceAsync(string path, CancellationToken ct = default)
+    public async Task<CommitDifferenceResult> GetCommitDifferenceAsync(string path, CancellationToken ct = default)
     {
         var branch = await GetCurrentBranchAsync(path, ct);
         if (branch == null)
-            return (Behind: 0, Ahead: 0);
+            return CommitDifferenceResult.Failed("No current branch");
 
-        var (exitCode, output, _) = await RunGitCommandAsync(path,
+        var (exitCode, output, error) = await RunGitCommandAsync(path,
             $"rev-list --left-right --count origin/{branch}...HEAD", ct);
+        return exitCode == 0
+            ? ParseDifference(output)
+            : CommitDifferenceResult.Failed($"git rev-list failed ({exitCode}): {error}");
+    }
 
-        if (exitCode != 0)
-            return (Behind: 0, Ahead: 0);
+    internal static CommitDifferenceResult ParseDifference(string output)
+    {
+        string[] parts = output.Trim().Split('\t');
+        if (parts.Length != 2 || !int.TryParse(parts[0], out int behind) || behind < 0 ||
+            !int.TryParse(parts[1], out int ahead) || ahead < 0)
+            return CommitDifferenceResult.Failed("Invalid git rev-list counts");
 
-        var parts = output.Trim().Split('\t');
-        if (parts.Length != 2)
-            return (Behind: 0, Ahead: 0);
-
-        int.TryParse(parts[0], out var behind);
-        int.TryParse(parts[1], out var ahead);
-
-        return (Behind: behind, Ahead: ahead);
+        return new CommitDifferenceResult(behind, ahead);
     }
 
     public async Task<IReadOnlyList<GitCommitInfo>> GetIncomingCommitsAsync(string path, int limit = 10,
@@ -396,10 +397,10 @@ public partial class GitService(IGitOutputSink? outputSink = null, GitHubTokenPr
 
     public async Task<IReadOnlyList<string>> GetRemoteBranchesAsync(string path, CancellationToken ct = default)
     {
-        var (exitCode, output, _) = await RunGitCommandAsync(path, "branch -r", ct);
-
+        var (exitCode, output, error) = await RunGitCommandAsync(path, "branch -r", ct);
+        ct.ThrowIfCancellationRequested();
         if (exitCode != 0)
-            return [];
+            throw new IOException($"Cannot list remote branches (git branch -r exited with {exitCode}): {error}");
 
         return output.Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(s => s.Trim())

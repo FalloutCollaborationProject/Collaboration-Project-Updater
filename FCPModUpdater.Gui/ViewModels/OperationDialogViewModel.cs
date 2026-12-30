@@ -139,21 +139,18 @@ public partial class OperationDialogViewModel : ObservableObject
 {
     private readonly MainWindowViewModel _shell;
     private readonly IGitService _git;
-    private readonly IGitHubApiService _gitHub;
     private readonly GitOutputLog _log;
     private bool _cancelRemaining;
 
     public OperationDialogViewModel(
         MainWindowViewModel shell,
         IGitService git,
-        IGitHubApiService gitHub,
         GitOutputLog log,
         OperationKind kind,
         IEnumerable<OperationItemViewModel> items)
     {
         _shell = shell;
         _git = git;
-        _gitHub = gitHub;
         _log = log;
         Kind = kind;
         Items = new ObservableCollection<OperationItemViewModel>(items);
@@ -264,27 +261,20 @@ public partial class OperationDialogViewModel : ObservableObject
 
         try
         {
-            // Updates, installs and migrations each work in their own folder, so they run side by side;
-            // two items with the same folder (same repo name in two categories) run one at a time.
-            var targetsDistinct = Items.Select(i => i.Target).Distinct(StringComparer.OrdinalIgnoreCase).Count() == Items.Count;
-            var parallelism = Kind != OperationKind.SwitchBranch && targetsDistinct
-                ? ParallelRunner.ResolveParallelism(Items.Count, _shell.UpdateParallelism)
-                : 1;
-
-            // Continuations resume on the UI thread, so item state is only touched there.
-            await ParallelRunner.RunAsync(Items.ToList(), parallelism, async (item, _, _) =>
-            {
-                if (_cancelRemaining)
+            Results = await ModBatch.RunAsync(Items.ToList(), item => item.Target, _shell.UpdateParallelism,
+                async (item, _) =>
                 {
-                    item.State = ItemState.Skipped;
-                    item.ResultText = "Skipped";
-                    return true;
-                }
+                    if (_cancelRemaining)
+                    {
+                        item.State = ItemState.Skipped;
+                        item.ResultText = "Skipped";
+                        return new ModOperationResult(item.Target, ModOperationStatus.Skipped, ModChangeKind.None);
+                    }
 
-                await RunItemAsync(item);
-                UpdateOverall();
-                return true;
-            });
+                    ModOperationResult result = await RunItemAsync(item);
+                    UpdateOverall();
+                    return result;
+                }, switchBranches: Kind == OperationKind.SwitchBranch);
         }
         finally
         {
@@ -296,7 +286,9 @@ public partial class OperationDialogViewModel : ObservableObject
         Step = OperationStep.Results;
     }
 
-    private async Task RunItemAsync(OperationItemViewModel item)
+    internal IReadOnlyList<ModOperationResult> Results { get; private set; } = [];
+
+    private async Task<ModOperationResult> RunItemAsync(OperationItemViewModel item)
     {
         item.State = ItemState.Running;
 
@@ -308,8 +300,7 @@ public partial class OperationDialogViewModel : ObservableObject
             UpdateOverall();
         }, _shell.Post);
 
-        bool success;
-        string? error;
+        ModOperationResult result;
 
         try
         {
@@ -318,8 +309,8 @@ public partial class OperationDialogViewModel : ObservableObject
                 case OperationKind.Update:
                 {
                     var before = item.Mod!.CurrentCommit?.ShortHash;
-                    (success, error) = await Task.Run(() => GitModUpdater.UpdateAsync(_git, item.Mod, progress));
-                    if (success)
+                    result = await Task.Run(() => _shell.Operations.UpdateAsync(item.Mod, progress));
+                    if (result.Success)
                     {
                         GitCommitInfo? after = await _git.GetCurrentCommitAsync(item.Target);
                         item.ResultText = before is not null && after is not null
@@ -334,33 +325,41 @@ public partial class OperationDialogViewModel : ObservableObject
                     break;
                 }
                 case OperationKind.Install:
-                    (success, error) = await Task.Run(() =>
-                        ModOperations.InstallAsync(_git, item.Repo!, _shell.ModsDirectory!, progress, _shell.GameVersion));
-                    if (success) item.ResultText = "✓ Installed";
+                    result = await Task.Run(() =>
+                        _shell.Operations.InstallAsync(item.Repo!, _shell.ModsDirectory!, progress, _shell.GameVersion));
+                    if (result.Success) item.ResultText = "✓ Installed";
                     else item.CommandLine = $"$ git clone {item.Repo!.CloneUrl} · in Mods";
                     break;
                 case OperationKind.SwitchBranch:
-                    (success, error) = await Task.Run(() => ModOperations.SwitchToVersionBranchAsync(_git, item.Mod!));
-                    if (success) item.ResultText = $"✓ On {item.Mod!.VersionBranch}";
+                    result = await Task.Run(() => _shell.Operations.SwitchToVersionBranchAsync(item.Mod!));
+                    if (result.Success) item.ResultText = $"✓ On {item.Mod!.VersionBranch}";
                     else item.CommandLine = $"$ git checkout {item.Mod!.VersionBranch} · in {FolderOf(item)}";
                     break;
                 default:
-                    (success, error) = await Task.Run(() =>
-                        ModOperations.ConvertToGitAsync(_git, _gitHub, item.Mod!, progress, _shell.GameVersion));
-                    if (success) item.ResultText = "✓ Migrated to Git";
+                    result = await Task.Run(() =>
+                        _shell.Operations.ConvertToGitAsync(item.Mod!, progress, _shell.GameVersion));
+                    if (result.Success)
+                    {
+                        item.ResultText = result.Warning is null ? "✓ Migrated to Git" : "✓ Migrated to Git with a cleanup warning";
+                        item.Error = result.Warning;
+                    }
                     break;
             }
         }
+        catch (OperationCanceledException ex)
+        {
+            result = new ModOperationResult(item.Target, ModOperationStatus.Cancelled, ModChangeKind.Unknown,
+                ex.Message, RequiresFullScan: true);
+        }
         catch (Exception ex)
         {
-            success = false;
-            error = ex.Message;
+            result = ModOperationResult.Failed(item.Target, ex.Message) with { RequiresFullScan = true };
         }
 
         // Let queued progress callbacks land before the final state is written.
         await _log.FlushAsync();
 
-        if (success)
+        if (result.Success)
         {
             item.Percent = 100;
             item.State = ItemState.Done;
@@ -368,9 +367,15 @@ public partial class OperationDialogViewModel : ObservableObject
         else
         {
             item.State = ItemState.Failed;
-            item.ResultText = "✗ Failed";
-            item.Error = error ?? "Unknown error";
+            item.ResultText = result.Status switch
+            {
+                ModOperationStatus.PartiallyCompleted => "Partially completed",
+                ModOperationStatus.Cancelled => "Cancelled",
+                _ => "✗ Failed"
+            };
+            (_, item.Error) = result;
         }
+        return result;
     }
 
     private static string FolderOf(OperationItemViewModel item) => $"Mods/{Path.GetFileName(item.Target)}";
@@ -389,7 +394,7 @@ public partial class OperationDialogViewModel : ObservableObject
         if (item is null || Kind != OperationKind.Update)
             return;
 
-        // GitModUpdater reports coarse checkpoints (25 fetch, 50 pull); fill in between from git's own percent.
+        // UpdateAsync reports coarse checkpoints (25 fetch, 50 pull); fill in between from git's own percent.
         item.Percent = Math.Max(item.Percent, Math.Min(99, item.BasePercent + percent * 0.25));
         UpdateOverall();
     }
@@ -439,7 +444,7 @@ public partial class OperationDialogViewModel : ObservableObject
         if (IsRunning)
             return;
 
-        _shell.CloseDialog(rescan: IsResults);
+        _shell.CloseDialog(Results);
     }
 
     [RelayCommand]
@@ -453,7 +458,7 @@ public partial class OperationDialogViewModel : ObservableObject
     [RelayCommand]
     private void Resolve(OperationItemViewModel item)
     {
-        _shell.CloseDialog(rescan: true);
+        _shell.CloseDialog(Results);
         _shell.OpenVersions(item.Target);
     }
 

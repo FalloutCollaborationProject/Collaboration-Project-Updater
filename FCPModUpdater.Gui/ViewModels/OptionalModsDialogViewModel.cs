@@ -30,9 +30,9 @@ public sealed partial class OptionalModsDialogViewModel : ObservableObject
     {
         foreach (var choice in Choices)
             choice.Card.IsChecked = choice.IsChecked;
-        _shell.CloseDialog(false);
+        _shell.CloseDialog();
     }
 
     [RelayCommand]
-    private void Cancel() => _shell.CloseDialog(false);
+    private void Cancel() => _shell.CloseDialog();
 }

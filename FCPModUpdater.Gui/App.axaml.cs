@@ -44,6 +44,7 @@ public class App : Application
         services.AddHttpClient<IAppUpdater, VelopackAppUpdater>(client =>
             client.DefaultRequestHeaders.UserAgent.ParseAdd($"CollabProjectUpdater/{AppVersion.SemanticVersion}"));
         services.AddSingleton(sp => new MainWindowViewModel(
+            sp.GetRequiredService<IModOperationService>(),
             sp.GetRequiredService<IGitService>(),
             sp.GetRequiredService<IGitHubApiService>(),
             sp.GetRequiredService<IModDiscoveryService>(),

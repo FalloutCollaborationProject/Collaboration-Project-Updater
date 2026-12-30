@@ -119,8 +119,11 @@ public sealed class VersionBranchIntegrationTests : IDisposable
     private readonly string _origin;
     private readonly GitService _git = new();
 
+    private readonly ModOperationService operations;
+
     public VersionBranchIntegrationTests()
     {
+        operations = new ModOperationService(_git, Substitute.For<IGitHubApiService>());
         _mods = Path.Combine(_dir, "RimWorld", "Mods");
         Directory.CreateDirectory(_mods);
         File.WriteAllText(Path.Combine(_dir, "RimWorld", "Version.txt"), "1.6.4630 rev467");
@@ -170,11 +173,14 @@ public sealed class VersionBranchIntegrationTests : IDisposable
     private async Task<InstalledMod> ScanAsync()
     {
         var gitHub = Substitute.For<IGitHubApiService>();
-        gitHub.GetOrganizationReposAsync(Arg.Any<CancellationToken>()).Returns(
-            [new RemoteRepo("FCP-Test", _origin, "main", null, "", [])]);
+        gitHub.GetCatalogAsync(false, Arg.Any<CancellationToken>()).Returns(new RepositoryCatalog(
+            [new RemoteRepo("FCP-Test", _origin, "main", null, "", [])]));
         var service = new ModDiscoveryService(_git, gitHub, SettingsStore.InMemory());
-        IReadOnlyList<InstalledMod> mods = await service.DiscoverModsAsync(_mods, ct: TestContext.Current.CancellationToken);
-        return Assert.Single(mods);
+        ModScanResult scan = await service.DiscoverModsAsync(_mods, ct: TestContext.Current.CancellationToken);
+        Assert.Equal(_mods, scan.Directory);
+        Assert.Single(scan.Catalog.Repositories);
+        await gitHub.Received(1).GetCatalogAsync(false, TestContext.Current.CancellationToken);
+        return Assert.Single(scan.Mods);
     }
 
     [Fact]
@@ -191,7 +197,7 @@ public sealed class VersionBranchIntegrationTests : IDisposable
         var clone = await SetUpAsync();
         InstalledMod onMain = await ScanAsync();
 
-        var (ok, error) = await ModOperations.SwitchToVersionBranchAsync(_git, onMain);
+        var (ok, error) = await operations.SwitchToVersionBranchAsync(onMain, ct: TestContext.Current.CancellationToken);
         Assert.True(ok, error);
         Assert.Equal("for 1.6", await Git(clone, "log -1 --format=%s"));
 
@@ -227,7 +233,7 @@ public sealed class VersionBranchIntegrationTests : IDisposable
         InstalledMod mod = await ScanAsync();
         Assert.Equal(("main", VersionMismatch.OnOlderVersionBranch), (mod.VersionBranch, mod.VersionMismatch));
 
-        var (ok, error) = await ModOperations.SwitchToVersionBranchAsync(_git, mod);
+        var (ok, error) = await operations.SwitchToVersionBranchAsync(mod, ct: TestContext.Current.CancellationToken);
         Assert.True(ok, error);
         Assert.Equal("for 1.7", await Git(clone, "log -1 --format=%s"));
         Assert.Equal(VersionMismatch.None, (await ScanAsync()).VersionMismatch);
@@ -251,7 +257,7 @@ public sealed class VersionBranchIntegrationTests : IDisposable
     {
         await SetUpAsync();
         var repo = new RemoteRepo("Fresh", _origin, "main", null, "", []);
-        var (ok, error) = await ModOperations.InstallAsync(_git, repo, _mods, gameVersion: GameVersion.Parse("1.6"),
+        var (ok, error) = await operations.InstallAsync(repo, _mods, gameVersion: GameVersion.Parse("1.6"),
             ct: TestContext.Current.CancellationToken);
         Assert.True(ok, error);
         Assert.Equal("rimworld-1.6", await Git(Path.Combine(_mods, "Fresh"), "rev-parse --abbrev-ref HEAD"));

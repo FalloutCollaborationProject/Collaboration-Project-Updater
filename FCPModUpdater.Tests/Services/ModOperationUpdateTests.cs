@@ -2,9 +2,32 @@ using NSubstitute;
 
 namespace FCPModUpdater.Tests.Services;
 
-public class GitModUpdaterTests
+public class ModOperationUpdateTests
 {
     private readonly IGitService _gitService = Substitute.For<IGitService>();
+
+    private readonly ModOperationService operations;
+
+    public ModOperationUpdateTests()
+    {
+        operations = new ModOperationService(_gitService, Substitute.For<IGitHubApiService>());
+    }
+
+    [Theory]
+    [InlineData("x\t0")]
+    [InlineData("0")]
+    [InlineData("0\t-1")]
+    public void InvalidCountsAreUnverifiable(string output) => Assert.NotNull(GitService.ParseDifference(output).Error);
+
+    [Fact]
+    public async Task FailedComparisonCannotVerifyFailedFetch()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        InstalledMod mod = MakeMod();
+        _gitService.FetchAsync(mod.Path, null, ct).Returns(new GitOperationResult(false, 128, "offline"));
+        _gitService.GetCommitDifferenceAsync(mod.Path, ct).Returns(CommitDifferenceResult.Failed("missing remote"));
+        Assert.False((await operations.UpdateAsync(mod, ct: ct)).Success);
+    }
 
     private static InstalledMod MakeMod() => new()
     {
@@ -23,9 +46,9 @@ public class GitModUpdaterTests
         _gitService.FetchAsync(mod.Path, Arg.Any<IProgress<string>>(), token)
             .Returns(new GitOperationResult(false, 128, "fatal: fetch failed"));
         _gitService.GetCommitDifferenceAsync(mod.Path, token)
-            .Returns((Behind: 1, Ahead: 0));
+            .Returns(new CommitDifferenceResult(1, 0));
 
-        var result = await GitModUpdater.UpdateAsync(_gitService, mod, ct: token);
+        var result = await operations.UpdateAsync(mod, ct: token);
 
         Assert.False(result.Success);
         Assert.Equal("Fetch failed for TestMod: fatal: fetch failed", result.Error);
@@ -41,9 +64,9 @@ public class GitModUpdaterTests
         _gitService.PullAsync(mod.Path, Arg.Any<IProgress<string>>(), token)
             .Returns(new GitOperationResult(false, 128, "fatal: pull failed"));
         _gitService.GetCommitDifferenceAsync(mod.Path, token)
-            .Returns((Behind: 1, Ahead: 0));
+            .Returns(new CommitDifferenceResult(1, 0));
 
-        var result = await GitModUpdater.UpdateAsync(_gitService, mod, ct: token);
+        var result = await operations.UpdateAsync(mod, ct: token);
 
         Assert.False(result.Success);
         Assert.Equal("Pull failed for TestMod: fatal: pull failed", result.Error);
@@ -59,9 +82,9 @@ public class GitModUpdaterTests
         _gitService.PullAsync(mod.Path, Arg.Any<IProgress<string>>(), token)
             .Returns(new GitOperationResult(false, 1, "fatal: transient failure"));
         _gitService.GetCommitDifferenceAsync(mod.Path, token)
-            .Returns((Behind: 0, Ahead: 0));
+            .Returns(new CommitDifferenceResult(0, 0));
 
-        var result = await GitModUpdater.UpdateAsync(_gitService, mod, ct: token);
+        var result = await operations.UpdateAsync(mod, ct: token);
 
         Assert.True(result.Success);
         Assert.Null(result.Error);
@@ -77,9 +100,9 @@ public class GitModUpdaterTests
         _gitService.PullAsync(mod.Path, Arg.Any<IProgress<string>>(), token)
             .Returns(GitOperationResult.FromExitCode(141, "progress pipe closed"));
         _gitService.GetCommitDifferenceAsync(mod.Path, token)
-            .Returns((Behind: 0, Ahead: 0));
+            .Returns(new CommitDifferenceResult(0, 0));
 
-        var result = await GitModUpdater.UpdateAsync(_gitService, mod, ct: token);
+        var result = await operations.UpdateAsync(mod, ct: token);
 
         Assert.True(result.Success);
         Assert.Null(result.Error);
@@ -96,9 +119,9 @@ public class GitModUpdaterTests
         _gitService.PullAsync(mod.Path, Arg.Any<IProgress<string>>(), token)
             .Returns(new GitOperationResult(true, 0, null));
         _gitService.GetCommitDifferenceAsync(mod.Path, token)
-            .Returns((Behind: 2, Ahead: 0));
+            .Returns(new CommitDifferenceResult(2, 0));
 
-        var result = await GitModUpdater.UpdateAsync(_gitService, mod, ct: token);
+        var result = await operations.UpdateAsync(mod, ct: token);
 
         Assert.False(result.Success);
         Assert.Equal("Pull completed for TestMod, but it is still 2 commit(s) behind", result.Error);

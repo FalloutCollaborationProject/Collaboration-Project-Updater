@@ -325,6 +325,14 @@ public class GitServiceIntegrationTests : IDisposable
     }
 
     [Fact]
+    public async Task BranchEnumerationOutsideRepositoryReportsFailure()
+    {
+        var error = await Assert.ThrowsAsync<IOException>(() =>
+            _service.GetRemoteBranchesAsync(_tempDir, TestContext.Current.CancellationToken));
+        Assert.Contains("git branch -r", error.Message);
+    }
+
+    [Fact]
     public async Task GetRemoteBranchesAsync_ReturnsBranches()
     {
         var ct = TestContext.Current.CancellationToken;

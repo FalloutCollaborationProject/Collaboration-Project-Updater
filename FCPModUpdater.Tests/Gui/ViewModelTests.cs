@@ -24,8 +24,16 @@ internal sealed class ShellFixture
         IAppUpdater? appUpdater = null, IChangelogService? changelog = null)
     {
         Settings = settings ?? FCPModUpdater.Settings.SettingsStore.InMemory();
-        Discovery.DiscoverModsAsync(Arg.Any<string>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Mods.ToList());
+        Discovery.DiscoverModsAsync(Arg.Any<string>(), Arg.Any<IProgress<string>?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                string directory = call.Arg<string>();
+                var (version, source) = GameVersionService.Resolve(directory, Settings.Current);
+                return new ModScanResult(directory, version, source, Mods.ToArray(),
+                    new RepositoryCatalog(Repos.ToArray()), DateTimeOffset.UtcNow);
+            });
+        Discovery.RefreshModsAsync(Arg.Any<ModScanResult>(), Arg.Any<IReadOnlyList<ModOperationResult>>(),
+            Arg.Any<CancellationToken>()).Returns(call => call.Arg<ModScanResult>() with { Mods = Mods.ToArray() });
         GitHub.GetOrganizationReposAsync(Arg.Any<CancellationToken>()).Returns(_ => Repos.ToList());
         GitHub.Categories.Returns(ModCategories.BuiltIn);
         Git.GetIncomingCommitsAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
@@ -34,7 +42,7 @@ internal sealed class ShellFixture
         var updateCheck = new UpdateCheckService(new HttpClient(new OfflineHandler())
             { BaseAddress = new Uri("https://api.github.invalid") });
 
-        Shell = new MainWindowViewModel(Git, GitHub, Discovery, updateCheck, new PathDiscoveryService(), Log,
+        Shell = new MainWindowViewModel(new ModOperationService(Git, GitHub), Git, GitHub, Discovery, updateCheck, new PathDiscoveryService(), Log,
             new StartupOptions(modsDirectory), action => action(), () => Task.FromResult(true),
             settings: Settings, gitInfo: () => Task.FromResult<(string?, string?)>(("git version 2.47.1", "/usr/bin/git")),
             appUpdater: appUpdater, changelog: changelog);
@@ -74,14 +82,15 @@ public sealed class ViewModelTests : IDisposable
     [Fact]
     public async Task InstallShowsScanProgressUntilRepositoriesArrive()
     {
-        var pending = new TaskCompletionSource<IReadOnlyList<RemoteRepo>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _f.GitHub.GetOrganizationReposAsync(Arg.Any<CancellationToken>()).Returns(pending.Task);
+        var pending = new TaskCompletionSource<ModScanResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _f.Discovery.DiscoverModsAsync(default!, ct: TestContext.Current.CancellationToken).ReturnsForAnyArgs(pending.Task);
         var install = _f.Shell.Install;
         var startup = _f.Shell.InitializeAsync();
 
         Assert.Contains("Checking", install.Subheading);
         Assert.Contains("Checking", install.EmptyText);
-        pending.SetResult([Repo("New")]);
+        pending.SetResult(new ModScanResult(_f.Shell.ModsDirectory!, null, default, [],
+            new RepositoryCatalog([Repo("New")]), DateTimeOffset.UtcNow));
         await startup;
 
         Assert.Contains("1 not installed", install.Subheading);
@@ -220,7 +229,7 @@ public sealed class ViewModelTests : IDisposable
     [Fact]
     public async Task Initialize_WithoutGit_ShowsGitMissingAndDoesNotScan()
     {
-        var shell = new MainWindowViewModel(_f.Git, _f.GitHub, _f.Discovery,
+        var shell = new MainWindowViewModel(new ModOperationService(_f.Git, _f.GitHub), _f.Git, _f.GitHub, _f.Discovery,
             new UpdateCheckService(new HttpClient()), new PathDiscoveryService(), _f.Log,
             new StartupOptions(_dir), action => action(), () => Task.FromResult(false));
 
@@ -230,7 +239,7 @@ public sealed class ViewModelTests : IDisposable
         Assert.IsType<GitMissingDialogViewModel>(shell.Dialog);
         Assert.False(shell.ShowPage);
         await _f.Discovery.DidNotReceiveWithAnyArgs()
-            .DiscoverModsAsync(default!, default, TestContext.Current.CancellationToken);
+            .DiscoverModsAsync(default!, default, false, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -309,6 +318,22 @@ public sealed class ViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task OperationRefreshKeepsFullScanTimeAndSkipsUnchangedTargets()
+    {
+        await _f.Shell.InitializeAsync();
+        var timestamp = _f.Shell.LastScanned;
+        var mod = ShellFixture.GitMod("New", ModStatus.UpToDate, _dir);
+        _f.Mods.Add(mod);
+        await _f.Shell.RefreshModsAsync([ModOperationResult.Failed(mod.Path, "staging failed", ModChangeKind.None)]);
+        Assert.Empty(_f.Shell.Mods);
+        await _f.Shell.RefreshModsAsync([ModOperationResult.Done(mod.Path)]);
+        Assert.Same(mod, Assert.Single(_f.Shell.Mods));
+        Assert.Equal(timestamp, _f.Shell.LastScanned);
+        await _f.Discovery.ReceivedWithAnyArgs(1).RefreshModsAsync(default!, default!, TestContext.Current.CancellationToken);
+        await _f.Discovery.ReceivedWithAnyArgs(1).DiscoverModsAsync(default!, ct: TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
     public async Task UpdateDialog_RunsSelectedMods_AndSummarisesFailures()
     {
         InstalledMod good = ShellFixture.GitMod("Good", ModStatus.Behind, _dir, behind: 1);
@@ -321,8 +346,8 @@ public sealed class ViewModelTests : IDisposable
         _f.Git.PullAsync(good.Path, Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(ok);
         _f.Git.PullAsync(bad.Path, Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
             .Returns(new GitOperationResult(false, 1, "error: local changes would be overwritten"));
-        _f.Git.GetCommitDifferenceAsync(good.Path, Arg.Any<CancellationToken>()).Returns((0, 0));
-        _f.Git.GetCommitDifferenceAsync(bad.Path, Arg.Any<CancellationToken>()).Returns((1, 0));
+        _f.Git.GetCommitDifferenceAsync(good.Path, Arg.Any<CancellationToken>()).Returns(new CommitDifferenceResult(0, 0));
+        _f.Git.GetCommitDifferenceAsync(bad.Path, Arg.Any<CancellationToken>()).Returns(new CommitDifferenceResult(1, 0));
         _f.Git.GetCurrentCommitAsync(good.Path, Arg.Any<CancellationToken>())
             .Returns(new GitCommitInfo("bbbbbbb2222", "bbbbbbb", "new", "kaz", DateTimeOffset.UtcNow));
 
@@ -343,6 +368,12 @@ public sealed class ViewModelTests : IDisposable
         OperationItemViewModel badItem = dialog.Items.Single(i => i.Name == "Bad");
         Assert.Equal(ItemState.Failed, badItem.State);
         Assert.Contains("local changes would be overwritten", badItem.Error);
+        Assert.Equal([good.Path, bad.Path], dialog.Results.Select(r => r.Path));
+        dialog.CloseCommand.Execute(null);
+        for (int i = 0; i < 200 && _f.Shell.IsScanning; i++)
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        await _f.Discovery.Received(1).RefreshModsAsync(Arg.Any<ModScanResult>(), dialog.Results,
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -360,7 +391,7 @@ public sealed class ViewModelTests : IDisposable
             .Returns(gate.Task);
         _f.Git.PullAsync(Arg.Any<string>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
             .Returns(new GitOperationResult(true, 0, null));
-        _f.Git.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((0, 0));
+        _f.Git.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new CommitDifferenceResult(0, 0));
 
         _f.Shell.ShowUpdateDialog([first, second]);
         var dialog = (OperationDialogViewModel)_f.Shell.Dialog!;
@@ -399,7 +430,7 @@ public sealed class ViewModelTests : IDisposable
                 return ok;
             });
         _f.Git.PullAsync(Arg.Any<string>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(ok);
-        _f.Git.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((0, 0));
+        _f.Git.GetCommitDifferenceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new CommitDifferenceResult(0, 0));
 
         _f.Shell.ShowUpdateDialog(mods);
         var dialog = (OperationDialogViewModel)_f.Shell.Dialog!;
@@ -582,6 +613,7 @@ public sealed class ViewModelTests : IDisposable
         await _f.Git.Received(1).CheckoutAsync(mod.Path, "dev", Arg.Any<CancellationToken>());
         Assert.False(page.ResultIsError);
         Assert.Equal("Switched to branch 'dev'.", page.ResultMessage);
+        await _f.Git.Received(1).FetchAsync(mod.Path, ct: Arg.Any<CancellationToken>());
     }
 
     [Fact]

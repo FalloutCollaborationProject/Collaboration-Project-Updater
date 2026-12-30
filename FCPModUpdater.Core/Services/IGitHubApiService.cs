@@ -5,6 +5,7 @@ namespace FCPModUpdater.Services;
 public interface IGitHubApiService
 {
     void ClearCache();
+    Task<RepositoryCatalog> GetCatalogAsync(bool refresh = false, CancellationToken ct = default);
     Task<IReadOnlyList<RemoteRepo>> GetOrganizationReposAsync(CancellationToken ct = default);
     Task<RemoteRepo?> GetRepoByNameAsync(string repoName, CancellationToken ct = default);
 

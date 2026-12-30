@@ -11,7 +11,7 @@ namespace FCPModUpdater.Commands;
 
 [UsedImplicitly]
 public class UpdateCommand(
-    IGitService gitService,
+    IModOperationService operations,
     IModDiscoveryService modDiscoveryService,
     UpdateCheckService updateCheckService,
     SettingsStore settingsStore) : AsyncCommand<UpdateSettings>
@@ -27,9 +27,6 @@ public class UpdateCommand(
             var modsDirectory = ModsDirectoryResolver.Resolve(settings.ModDirectory?.FullName, interactive: false, settingsStore);
 
             AnsiConsole.MarkupLine($"[grey]Using mods directory: {modsDirectory}[/]");
-            var (gameVersion, versionSource) = GameVersionService.Resolve(modsDirectory, settingsStore.Current);
-            if (gameVersion is not null)
-                AnsiConsole.MarkupLine($"[grey]RimWorld {Markup.Escape(gameVersion.Raw)} ({(versionSource == GameVersionSource.Settings ? "from settings" : "detected")})[/]");
             AnsiConsole.WriteLine();
             GuiNoticeRenderer.RenderOnce(settingsStore);
 
@@ -37,10 +34,19 @@ public class UpdateCommand(
                 ? updateCheckService.CheckForNoticeAsync(settingsStore, ct)
                 : Task.FromResult<UpdateCheckResult?>(null);
 
-            var mods = await ProgressReporter.WithStatusAsync(
+            ModScanResult scan = await ProgressReporter.WithStatusAsync(
                 "Scanning mods directory...",
                 async () => await modDiscoveryService.DiscoverModsAsync(modsDirectory, ct: ct));
 
+            IReadOnlyList<InstalledMod> mods = scan.Mods;
+            GameVersion? gameVersion = scan.GameVersion;
+            GameVersionSource versionSource = scan.VersionSource;
+            if (gameVersion is not null)
+                AnsiConsole.MarkupLine($"[grey]RimWorld {Markup.Escape(gameVersion.Raw)} ({(versionSource == GameVersionSource.Settings ? "from settings" : "detected")})[/]");
+            if (scan.Catalog.State != CatalogState.Complete)
+                AnsiConsole.MarkupLine($"[yellow]Repository catalog is {scan.Catalog.State}[/]");
+
+            bool hasUnverifiedMods = ModTableRenderer.RenderVerificationErrors(mods);
             var updateableMods = ModCatalog.GetUpdateableMods(mods, settings.AllowMainline);
 
             foreach (InstalledMod mod in ModCatalog.GetVersionMismatchedMods(mods))
@@ -49,11 +55,11 @@ public class UpdateCommand(
 
             if (updateableMods.Count == 0)
             {
-                AnsiConsole.MarkupLine(ModCatalog.GetUpdateableMods(mods, includeMismatched: true).Count > 0
+                AnsiConsole.MarkupLine(hasUnverifiedMods || ModCatalog.GetUpdateableMods(mods, includeMismatched: true).Count > 0
                     ? "[yellow]Nothing else to update.[/]"
                     : "[green]All FCP mods are up to date![/]");
                 await RenderAppUpdateNoticeAsync(updateCheckTask);
-                return 0;
+                return hasUnverifiedMods ? 1 : 0;
             }
 
             AnsiConsole.MarkupLine($"[yellow]Found {updateableMods.Count} mod(s) with updates available:[/]");
@@ -67,17 +73,16 @@ public class UpdateCommand(
             var results = await ProgressReporter.WithBatchProgressAsync(
                 "Updating mods",
                 updateableMods,
-                installedMod => installedMod.Name,
-                async (mod, progress) => await GitModUpdater.UpdateAsync(gitService, mod, progress, ct),
-                ParallelRunner.ResolveParallelism(updateableMods.Count,
-                    settings.Parallel ?? settingsStore.Current.EffectiveUpdateParallelism));
+                installedMod => installedMod.Path,
+                async (mod, progress) => await operations.UpdateAsync(mod, progress, ct),
+                settings.Parallel ?? settingsStore.Current.EffectiveUpdateParallelism);
 
             ModTableRenderer.RenderUpdateSummary(results);
 
             await RenderAppUpdateNoticeAsync(updateCheckTask);
 
             var failCount = results.Count(r => !r.Success);
-            return failCount > 0 ? 1 : 0;
+            return failCount > 0 || hasUnverifiedMods ? 1 : 0;
         }
         catch (OperationCanceledException)
         {

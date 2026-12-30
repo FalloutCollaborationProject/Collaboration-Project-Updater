@@ -8,7 +8,7 @@ public interface IGitService
     Task<string?> GetRemoteUrlAsync(string path, CancellationToken ct = default);
     Task<GitCommitInfo?> GetCurrentCommitAsync(string path, CancellationToken ct = default);
     Task<string?> GetCurrentBranchAsync(string path, CancellationToken ct = default);
-    Task<(int Behind, int Ahead)> GetCommitDifferenceAsync(string path, CancellationToken ct = default);
+    Task<CommitDifferenceResult> GetCommitDifferenceAsync(string path, CancellationToken ct = default);
     Task<IReadOnlyList<GitCommitInfo>> GetIncomingCommitsAsync(string path, int limit = 10, CancellationToken ct = default);
     Task<GitOperationResult> FetchAsync(string path, IProgress<string>? progress = null, CancellationToken ct = default);
     Task<GitOperationResult> PullAsync(string path, IProgress<string>? progress = null, CancellationToken ct = default);
